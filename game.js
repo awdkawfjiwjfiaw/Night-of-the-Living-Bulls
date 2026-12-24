@@ -1030,7 +1030,7 @@ respawnDelay: 3,
 (function () {
 'use strict';
 G.data.scenes = [{
-id: 'ppp_arrives', after: 'heather', delay: 3, fog: [4, 50], bright: 0.4,
+id: 'ppp_arrives', after: 'heather', delay: 12, fog: [4, 50], bright: 0.4,
 cast: {
 truck: { npc: 'red_f150', drives: [[-36, -60.2], [-27, -59.8], [-18.5, -57], [-11.5, -52.8], [-6.6, -46.6], [-4.1, -39.8], [-3.7, -31], [-3.7, -20], [-3.7, -10], [-3.7, -5]], speed: 9.5, brake: 2.4 },
 ppp: { npc: 'ppp', exits: 'truck', after: 0.7, side: 'left' },
