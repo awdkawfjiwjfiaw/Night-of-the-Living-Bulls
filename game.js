@@ -1089,7 +1089,7 @@ fixtures: [
 ;
 G.data.gameSettings = {
 "version": 1,
-"savedAt": "2026-12-24T02:36:18.151Z",
+"savedAt": "2026-12-24T08:42:12.779Z",
 "npcs": {
 "heather": {
 "hp": 5,
@@ -1141,7 +1141,8 @@ G.data.gameSettings = {
 "player.jumpSpeed": 7,
 "audio.psx.bits": 8,
 "audio.psx.drive": 0.2,
-"audio.music.volume": 0.2
+"audio.music.volume": 0.2,
+"psx.res": 328
 }
 };
 ;
