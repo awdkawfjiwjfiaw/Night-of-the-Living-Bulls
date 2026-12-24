@@ -2,52 +2,21 @@
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: 'PSX Pixel', monospace; font-size: 14px; -webkit-font-smoothing: none; font-smooth: never; color: #eee; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
-#crosshair { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 28px; color: rgba(255,255,255,.75); text-shadow: 2px 2px 0 #000; }
-#prompt { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(0,0,0,.55); padding: 4px 12px; border-radius: 4px; font-size: 14px; display: none; text-shadow: 2px 2px 0 #000; }
-#room { position: absolute; left: 16px; bottom: 14px; text-shadow: 2px 2px 0 #000; }
-#room b { display: block; font-size: 14px; font-weight: normal; }
-#room span { font-size: 14px; opacity: .8; }
-#toast { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); font-size: 14px; text-shadow: 2px 2px 0 #000; background: rgba(0,0,0,.5); padding: 6px 14px; border-radius: 4px; opacity: 0; transition: opacity .4s; }
 .hidden { display: none; }
-#loading, #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #10161c; }
-#start { background: rgba(0,0,0,.45); cursor: pointer; }
-.card { background: rgba(12,18,26,.9); padding: 26px 40px; border-radius: 10px; text-align: center; }
-.title { font-size: 42px; letter-spacing: 4px; text-shadow: 3px 3px 0 #000; color: #8fb3d9; }
-.track { width: 300px; height: 8px; background: #233; margin: 18px; border-radius: 4px; overflow: hidden; }
-#bar { height: 100%; width: 0; background: #6a9fd8; }
-.sub, .keys { opacity: .7; font-size: 14px; }
-.err { max-width: 560px; background: #3a1414; padding: 18px; border-radius: 6px; }
+#loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000; }
+#start { position: fixed; inset: 0; cursor: pointer; }
+#loading .sub { order: -1; width: 156px; height: 36px; font-size: 0; image-rendering: pixelated; background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAAMAQMAAAAXnwxoAAAABlBMVEUAAACVi3jYFntaAAAAX0lEQVR4XmOwYAADJgYGhsIGBgamHwwMC8B8iw+PeA8/YHpg8nL/r2YGJoaoR3H/5R4wMTI4MPx7fIBFoT5EgYmhgbH+b+O/3x9vMjAIMDAx8CQwMXxg+Ac1j4HhtwIADSEcH9qQrr0AAAAASUVORK5CYII=) center / 100% 100% no-repeat; }
+.track { width: 240px; height: 3px; background: #2a251d; margin: 15px; }
+#bar { height: 100%; width: 0; background: #ddd3bd; }
+.err { max-width: 560px; border: 3px solid #b5301f; color: #ddd3bd; padding: 18px; }
 #hud::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,var(--vignette, .75)) 100%); }   
 #hud::after { content: ''; position: absolute; inset: -50%; opacity: var(--grain, .07); background-image: repeating-radial-gradient(circle at 17% 32%, #fff 0 1px, transparent 1px 3px); animation: grain .4s steps(4) infinite; }
 @keyframes grain { 0% { transform: translate(0,0) } 25% { transform: translate(-3%,2%) } 50% { transform: translate(2%,-3%) } 75% { transform: translate(-2%,-1%) } }
 #hud > * { z-index: 1; }
-#death { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(120,0,0,0); color: #e22; font-size: 42px; letter-spacing: 2px; text-shadow: 3px 3px 0 #000; opacity: 0; transition: opacity .25s, background 1.5s; z-index: 5; }
-#death.show { opacity: 1; background: rgba(90,0,0,.65); }
 body.psx { background: #000; }
 #view.psx43 { position: fixed; top: 0; bottom: 0; height: 100vh; width: min(100vw, calc(100vh * 4 / 3)); left: 50%; transform: translateX(-50%); }
 body.psx #hud { left: 50%; right: auto; width: min(100vw, calc(100vh * 4 / 3)); transform: translateX(-50%); }
 button, input, select, textarea, b, strong, h1, h2, h3, th { font-family: inherit; font-weight: normal; }
-#health { position: absolute; right: 14px; top: 12px; display: flex; gap: 6px; z-index: 4; }
-#health img { width: 40px; height: 40px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 #000); transition: opacity .2s, filter .2s; }
-#health img.lost { opacity: .25; filter: grayscale(1) brightness(.5); }
-#bulls { position: absolute; left: 18px; top: 16px; font-size: 28px; color: #b5afa6; text-shadow: 2px 2px 0 #000; z-index: 4; }
-#bulls b { color: #fff; display: inline-block; }
-#bulls.hit b { animation: bullhit 1.4s steps(8); }
-@keyframes bullhit { 0% { color: #ff3a2e; transform: translateY(-6px); } 20% { transform: none; } 80% { color: #ff3a2e; } 100% { color: #fff; } }
-#hurt { position: absolute; inset: 0; pointer-events: none; background: rgba(170,0,0,.45); opacity: 0; z-index: 3; }
-#hurt.show { animation: hurtflash .45s ease-out; }
-@keyframes hurtflash { from { opacity: 1; } to { opacity: 0; } }
-#overlay { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); max-width: 80%; text-align: center; font-size: 22px; line-height: 1.35; color: #fff; text-shadow: 3px 3px 0 #000; background: rgba(0,0,0,.55); padding: 10px 18px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 5; }
-#overlay.show { opacity: 1; }
-body.hud-in-frame #crosshair, body.hud-in-frame #prompt, body.hud-in-frame #room, body.hud-in-frame #toast, body.hud-in-frame #health,
-body.hud-in-frame #bulls, body.hud-in-frame #overlay, body.hud-in-frame #hurt, body.hud-in-frame #death, body.hud-in-frame #intro { visibility: hidden; }
-#intro { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); width: 86%; text-align: center; display: none; opacity: 0; pointer-events: none; z-index: 4; text-shadow: 3px 3px 0 #000; }
-#intro .t { font-size: 42px; letter-spacing: 3px; line-height: 1.2; white-space: pre-line; }
-#intro .s { font-size: 18px; margin-top: 12px; opacity: .85; white-space: pre-line; }
-#intro.small .t { font-size: 24px; letter-spacing: 1px; }
-#power { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); text-align: center; font-size: 14px; color: #f2c14e; text-shadow: 2px 2px 0 #000; }
-#power i { display: block; width: 180px; height: 6px; margin: 4px auto 8px; background: #4a3a14; border: 2px solid #000; } #power i b { display: block; height: 100%; background: #f2c14e; }
-body.hud-in-frame #power { visibility: hidden; }
 body.paused #hud > * { visibility: hidden; }
 body.scene #hud > * { visibility: hidden; }
 body.over::after { content: ''; position: fixed; inset: 0; background: #000; z-index: 50; animation: over .4s both; }

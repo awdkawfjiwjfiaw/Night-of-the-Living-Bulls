@@ -8349,7 +8349,7 @@ if (this.dead) return;
 this.focus = null;
 const doors = G.svc('doors');
 const hit = doors && doors.pickRay(this.cam.pos, this.cam.fwd, 2.6);
-if (hit) this.focus = { type: 'door', door: hit.door, label: (hit.door.target > 0.5 ? 'Close ' : 'Open ') + hit.door.name };
+if (hit) this.focus = { type: 'door', door: hit.door, label: hit.door.locked && hit.door.tried ? hit.door.name + ': locked' : (hit.door.target > 0.5 ? 'Close ' : 'Open ') + hit.door.name };
 { const pw = G.svc('powers'), u = pw && pw.pick(this.cam.pos, this.cam.fwd, hit ? hit.t : 2.6); if (u) this.focus = { type: 'use', use: u, label: u.use.prompt }; }
 if (I.wasPressed('interact') && this.focus) {
 if (this.focus.type === 'door') doors.toggle(this.focus.door.id, 'player');
@@ -10141,58 +10141,37 @@ G.TriggerSystem = TriggerSystem;
 ;
 (function () {
 'use strict';
+const SHOW = { room: 4, bulls: 5, health: 5, again: 8 };
 class HUD {
 constructor(root) {
-this.root = root;
-root.innerHTML = `
-        <div id="crosshair">+</div>
-        <div id="prompt"></div>
-        <div id="room"><b></b><span></span></div>
-        <div id="toast"></div>
-        <div id="health"></div>
-        <div id="bulls"><span>Bulls left:</span> <b></b></div>
-        <div id="overlay"></div>
-        <div id="power"></div>
-        <div id="hurt"></div>
-        <div id="death"><div></div></div>
-        <div id="intro"><div class="t"></div><div class="s"></div></div>`;
+this.root = root; root.innerHTML = '';
 this.$ = (id) => root.querySelector('#' + id);
-this.toastT = 0;
+this.now = 0; this.focus = null; this.msg = { text: '', left: 0 }; this.over = { text: '', on: false, k: 0 };
+this.at = { room: -1e9, bulls: -1e9, health: -1e9, kill: -1e9, hurt: -1e9, death: -1e9 };
+this.place = { name: '', level: '' }; this.been = new Map(); this.bulls = null; this.deathMsg = '';
 G.events.on('hud:toast', (m) => this.toast(m));
-G.events.on('hud:overlay', (m) => { const o = this.$('overlay'); if (m) o.textContent = m; o.classList.toggle('show', !!m); });
-this.hearts = [];
-const buildHearts = (max) => {
-const h = this.$('health'); h.innerHTML = ''; this.hearts = [];
-for (let i = 0; i < max; i++) { const im = document.createElement('img'); im.src = (window.G_EMBEDDED_ASSETS && window.G_EMBEDDED_ASSETS['assets/ui/health.png']) || 'assets/ui/health.png'; im.alt = ''; h.appendChild(im); this.hearts.push(im); }
-};
-const showHealth = (e) => {
-if (this.hearts.length !== e.max) buildHearts(e.max);
-this.hearts.forEach((im, i) => im.classList.toggle('lost', i >= e.health));
-};
-{ const p = G.svc('player'); showHealth({ health: p ? p.health : 5, max: p ? p.stats.maxHealth : 5 }); }
-G.events.on('player:health', showHealth);
-G.events.on('player:hurt', () => { const f = this.$('hurt'); f.classList.remove('show'); void f.offsetWidth; f.classList.add('show'); });
+G.events.on('hud:overlay', (m) => { if (m) this.over.text = String(m); this.over.on = !!m; });
+{ const p = G.svc('player'); this.health = p ? p.health : 5; this.max = p ? p.stats.maxHealth : 5; }
+G.events.on('player:health', (e) => { if (e.health !== this.health || e.max !== this.max) this.at.health = this.now; this.health = e.health; this.max = e.max; });
+G.events.on('player:hurt', () => { this.at.hurt = this.at.health = this.now; });
+G.events.on('door:locked', ({ door }) => { if (this.focus && this.focus.type === 'door' && this.focus.door === door) { door.tried = true; if (!this.over.on) this.toast("It's locked."); } });
 const DEATH = { truck: 'You were killed by a red F150', bull: 'You were trampled by a bull', orb: 'Heather got you' };
 const npcMsg = (type, key) => { const t = (G.data.npcTypes || {})[type]; return t && t[key] ? String(t[key]).replace(/\{name\}/g, t.name || type) : ''; };
 G.events.on('player:died', (e) => {
-const c = String((e && e.cause) || ''), msg = c.startsWith('npc:') ? npcMsg(c.slice(4), 'deathMessage') || DEATH[c.slice(4)] : DEATH[c];
-this.$('death').querySelector('div').textContent = msg || 'You died';
-this.$('death').classList.add('show');
+const c = String((e && e.cause) || ''); this.deathMsg = (c.startsWith('npc:') ? npcMsg(c.slice(4), 'deathMessage') || DEATH[c.slice(4)] : DEATH[c]) || ''; this.at.death = this.now;
 });
-G.events.on('player:respawned', () => this.$('death').classList.remove('show'));
+G.events.on('player:respawned', () => { this.at.death = -1e9; });
 G.events.on('npc:died', (e) => { const a = e && e.actor, m = a && a.def && npcMsg(a.def.type, 'killMessage'); if (m) this.toast(m); });
 }
 intro() {
 const I = (G.data.config && G.data.config.intro) || {};
-if (!I.on || false) return;
+if (!I.on || false) { this.remind(); return; }
 const name = (G.data.config && G.data.config.title) || '', fill = (s) => String(s || '').replace(/\{title\}/g, name).trim();
-const el = this.$('intro');
-el.classList.toggle('small', I.size === 'small');
-const c = I.color || [0.93, 0.93, 0.93]; el.style.color = `rgb(${c.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255)).join(',')})`;
+const c = I.color || [0.93, 0.93, 0.93]; this.introLook = { big: I.size !== 'small', color: c.every((v) => Math.abs(v - 0.93) < 0.004) ? null : c };
 const hold = Math.max(0, +I.hold || 0);
 const pages = (Array.isArray(I.pages) ? I.pages : []).map((p) => ({ text: fill(p && p.text), sub: fill(p && p.sub), hold: p && Number.isFinite(+p.hold) && p.hold !== '' && p.hold !== null ? Math.max(0, +p.hold) : hold }))
 .filter((p) => p.text || p.sub);
-if (!pages.length) return;
+if (!pages.length) { this.remind(); return; }
 this.introPages = pages; this.introPage = -1;
 this.introT0 = performance.now() / 1000;
 this.introI = { delay: Math.max(0, +I.delay || 0), fadeIn: Math.max(0, +I.fadeIn || 0), fadeOut: Math.max(0, +I.fadeOut || 0), gap: Math.max(0, +(I.gap ?? 0.4) || 0) };
@@ -10204,25 +10183,29 @@ let t = performance.now() / 1000 - this.introT0 - I.delay;
 if (t < 0) return 0;
 let k = 0;
 for (; k < this.introPages.length; k++) { const one = I.fadeIn + this.introPages[k].hold + I.fadeOut + I.gap; if (t < one) break; t -= one; }
-if (k >= this.introPages.length) { this.introT0 = undefined; return 0; }
+if (k >= this.introPages.length) { this.introT0 = undefined; this.remind(); return 0; }
 const P = this.introPages[k];
-if (k !== this.introPage) { this.introPage = k; const el = this.$('intro'); el.querySelector('.t').textContent = P.text; el.querySelector('.s').textContent = P.sub; }
+this.introPage = k;
 if (t < I.fadeIn) return t / I.fadeIn;
 if (t < I.fadeIn + P.hold) return 1;
 const o = t - I.fadeIn - P.hold;
 return o < I.fadeOut ? 1 - o / I.fadeOut : 0;
 }
-toast(msg) { const t = this.$('toast'); t.textContent = msg; t.style.opacity = 1; this.toastT = 2.5; }
+toast(msg) { this.msg.text = String(msg); this.msg.left = 2.5; }
+remind() { this.at.bulls = this.at.health = this.now; if (this.place.name) this.at.room = this.now; }
+shown(at, hold) { const t = this.now - at; return t < 0 ? 0 : Math.min(1, t / 0.25) * Math.max(0, Math.min(1, 1 - (t - hold) / 0.7)); }
 update(dt, input) {
-const player = G.svc('player'), world = G.svc('world');
-if ((this.toastT -= dt) <= 0) this.$('toast').style.opacity = 0;
-{ const a = this.introAlpha(), el = this.$('intro'); el.style.opacity = a; el.style.display = a > 0 ? 'block' : 'none'; }
-{ const E = G.svc('ending'), n = E ? E.left : null, el = this.$('bulls'); if (n !== this.bulls) { if (this.bulls !== undefined && n < this.bulls) { el.dataset.at = performance.now(); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } this.bulls = n; el.querySelector('b').textContent = n ?? ''; el.style.display = n === null ? 'none' : ''; } }
-const p = player.focus; const pr = this.$('prompt');
-pr.textContent = p ? '[E] ' + p.label : ''; pr.style.display = p ? 'block' : 'none';
-const b = player.body; const room = world.roomAt(b.x, b.y + 0.5, b.z);
-this.$('room').querySelector('b').textContent = room.name;
-this.$('room').querySelector('span').textContent = room.level;
+const player = G.svc('player'), world = G.svc('world'); this.now += dt;
+this.msg.left = Math.max(0, this.msg.left - dt); this.over.k += ((this.over.on ? 1 : 0) - this.over.k) * Math.min(1, dt * 9);
+{ const E = G.svc('ending'), n = E ? E.left : null; if (n !== this.bulls) { if (this.bulls !== null && n < this.bulls) this.at.kill = this.now; this.bulls = n; this.at.bulls = this.now; } }
+this.focus = player.focus; const b = player.body, room = world.roomAt(b.x, b.y + 0.5, b.z), id = room.name + '|' + room.level;
+if (id !== this.next) { this.next = id; this.nextT = 0; } else if ((this.nextT += dt) > 0.3 && id !== this.here) {
+if (this.here) this.been.set(this.here, this.now); this.here = id; this.place = { name: room.name, level: room.level };
+if (this.now - (this.been.get(id) ?? -1e9) > SHOW.again) this.at.room = this.now;
+}
+if (this.introT0 !== undefined) this.introAlpha();
+{ const O = G.svc('oranges'), want = this.health <= 2 || (O && O.state === 'eat') || this.now - this.at.health < SHOW.health; this.healthK = Math.max(0, Math.min(1, (this.healthK || 0) + (want ? dt / 0.25 : -dt / 0.7))); }
+this.roomK = this.shown(this.at.room, SHOW.room); this.bullsK = this.shown(this.at.bulls, SHOW.bulls);
 }
 }
 G.HUD = HUD;
@@ -10230,114 +10213,153 @@ G.HUD = HUD;
 ;
 (function () {
 'use strict';
-const IDS = ['crosshair', 'prompt', 'room', 'toast', 'health', 'overlay', 'hurt', 'death', 'intro'];
-const FONT = "'PSX Pixel', monospace";
-const TINY = {};
-for (const l of `A .##. #..# #### #..# #..#|B ###. #..# ###. #..# ###.|C .### #... #... #... .###|D ###. #..# #..# #..# ###.|E #### #... ###. #... ####|F #### #... ###. #... #...|G .### #... #.## #..# .###|H #..# #..# #### #..# #..#|I # # # # #|J ..## ...# ...# #..# .##.|K #..# #.#. ##.. #.#. #..#|L #... #... #... #... ####|M #...# ##.## #.#.# #...# #...#|N #..# ##.# #.## #..# #..#|O .##. #..# #..# #..# .##.|P ###. #..# ###. #... #...|Q .##. #..# #..# #.#. .#.#|R ###. #..# ###. #.#. #..#|S .### #... .##. ...# ###.|T ### .#. .#. .#. .#.|U #..# #..# #..# #..# .##.|V #...# #...# .#.#. .#.#. ..#..|W #...# #...# #.#.# ##.## #...#|X #..# #..# .##. #..# #..#|Y #.# #.# .#. .#. .#.|Z #### ..#. .#.. #... ####|0 .##. #.## ##.# #..# .##.|1 .# ## .# .# .#|2 ###. ...# .##. #... ####|3 ###. ...# .##. ...# ###.|4 #..# #..# #### ...# ...#|5 #### #... ###. ...# ###.|6 .##. #... ###. #..# .##.|7 #### ...# ..#. .#.. .#..|8 .##. #..# .##. #..# .##.|9 .##. #..# .### ...# .##.|- ... ... ### ... ...|' # # . . .|. . . . . #|, .. .. .. .# #.|& .#.. #.#. .#.. #.#. .#.#|/ ..# ..# .#. #.. #..|( .# #. #. #. .#|) #. .# .# .# #.|: . # . # .|! # # # . #|? ##. ..# .#. ... .#.|+ ... .#. ### .#. ...`.split('|')) { const p = l.split(' '); TINY[p[0]] = p.slice(1); }
+G.TYPE = {
+12: { space: 4, g: {
+"0": "7,1,-9,6,c 1i y x 1 x z 1i s", "1": "7,0,-9,7,1k 1k 8 8 8 8 8 8 3j", "2": "7,1,-8,5,u h h 2 c g s n", "3": "7,0,-8,6,v m c e 1 1d 1f v", "4": "7,0,-9,7,4 c s k 10 2u 3j 4 f", "5": "6,1,-8,5,u g s r 1 h h u",
+"6": "7,0,-9,7,c u 12 w 1q 2r z y u", "7": "7,0,-9,7,1q 3j 1u 6 4 c 8 o o", "8": "7,1,-9,6,s 1i y y 1q z z y 1q", "9": "7,0,-9,7,o 1i 2q 2r 1j v y 1g 1k", "!": "3,1,-8,2,3 3 2 2 2 2 2 2", "\"": "4,0,-8,4,f 7",
+"#": "7,0,-9,6,4 5 d v a v k k 1g", "$": "6,0,-11,6,c 4 4 v 13 10 u 5 1h 1r c 4 c", "%": "8,0,-10,8,3 e 3g 2c 2g 2w u 1m 16 30 1s 5c", "&": "8,0,-9,8,g 1k 14 1k 3b 5w 3w 5p 3i", "'": "2,0,-8,2,3 1", "(": "5,1,-9,3,1 2 2 4 4 4 4 4 2 2 1",
+")": "5,1,-9,3,4 2 2 1 1 1 1 1 2 2 4", "*": "6,1,-8,5,a t v e 2", "+": "6,0,-6,6,4 1r c c", ",": "4,0,-3,4,6 f 6 6 c", "-": "8,1,-5,6,1r 1r", ".": "4,0,-3,4,6 f 6",
+"/": "7,0,-9,6,1 3 2 6 4 c 8 g 1c", ":": "4,0,-6,4,6 6 0 6 f 6", ";": "4,1,-6,3,6 6 0 6 7 7 2 4", "<": "6,0,-7,5,3 6 s o 7", "=": "8,1,-6,6,1r 0 1r 1r", ">": "6,1,-7,4,8 e 3 3 e 8",
+"?": "6,0,-9,5,6 p p d 6 4 4 4 4", "@": "8,0,-8,7,u x 1b 37 39 1r x u", "A": "7,0,-9,6,4 c e e a q u j 1n", "B": "7,1,-9,6,c 1q 1f 1f 1q 1e 1d 1e 1q", "C": "7,0,-9,6,4 v j h 1c 1d h j e", "D": "7,0,-9,7,1o 3i 1f 1d 1d 1d 1f 1f 1q",
+"E": "8,0,-8,7,3j x 11 1o 1o 11 x 1r", "F": "7,0,-9,7,6 1r 1d 1h 1o 1o 1g 1c 3c", "G": "7,0,-9,7,o 1q y y 2r 2r z y u", "H": "8,0,-8,7,3b 1e 1e 1q 1e 1e 1f 3j", "I": "6,0,-9,6,u 1r c c c c c c 1r", "J": "6,0,-9,6,4 f 2 2 2 2 1e 1e s",
+"K": "7,0,-9,7,1e 3b 10 1o 1k 1o 1g 1e 1j", "L": "7,0,-9,7,1k 1k 1c 1c g g h 1d 3j", "M": "8,0,-8,8,2v 2u 3a 3a 2a 2i 2i 6z", "N": "8,0,-9,7,2 3b 1m 1m 1m 1i m m 1e", "O": "7,0,-9,7,4 1q z 2p 2p 2p x 1f u", "P": "7,1,-8,5,v h h v s o o o",
+"Q": "7,0,-9,7,c 1q y 2r 2p x 16 1q s 7", "R": "8,0,-9,8,1k 3g 2u 2u 3g 30 1w 2u 6v", "S": "7,0,-8,7,1q y y u 3 2r 2q 1q", "T": "7,0,-9,7,1q 33 21 21 8 8 8 c u", "U": "7,1,-9,6,1i 1j y y y y y 1e s", "V": "7,0,-9,7,1j 3b 1e 1i m k s s c",
+"W": "8,0,-8,7,3j d 19 1b 1q u m i", "X": "7,0,-8,7,3a k s 8 o k 1i 3b", "Y": "7,0,-9,7,3b 3b 1g s o 8 8 8 1q", "Z": "7,0,-9,7,e 3i 12 c o q 1f 1n 1r", "[": "4,1,-9,3,7 4 4 4 4 4 4 4 4 6", "\\": "7,0,-9,6,1c g o 8 4 4 2 3 1",
+"]": "4,0,-9,3,7 3 3 3 3 3 3 3 3 7", "^": "5,0,-8,5,c a j h", "_": "8,2,1,5,v s", "`": "3,0,-9,3,4 3", "a": "7,0,-6,7,1o 1i 1a 1q 2u 1r", "b": "7,0,-8,6,1c g u r h h h v",
+"c": "7,0,-6,6,e j 1f 1c j u", "d": "7,0,-8,7,e 2 u 1i 2q 2q 12 1r", "e": "7,0,-6,6,u j 1j 1r h v", "f": "6,0,-9,7,4 u j 1k g g g g 3g", "g": "7,0,-6,7,v 1j 12 1o 1k 1q 2r 2r 1o", "h": "7,0,-8,7,2o w 18 1e 1e y y 3b",
+"i": "7,1,-8,6,o o 1k 14 8 8 8 1r w", "j": "5,0,-8,4,3 3 7 1 1 1 1 1 d f 6", "k": "7,0,-8,7,2o w 13 10 1k 1o 1g 3b", "l": "6,0,-8,6,1o c 4 c c 4 4 1r", "m": "8,1,-6,7,3g 3i 2i 2i 3e 3j", "n": "8,0,-6,7,32 1m 1f y 1e 1j",
+"o": "7,0,-6,7,s 1i 2r 2r y 1q 8", "p": "7,0,-6,7,30 1i z x z 1q w w 34", "q": "7,0,-6,6,f j 1d 1d j v 1 1 3", "r": "7,0,-6,7,3a r g g g 1k", "s": "6,0,-6,6,u i u 3 h 1q", "t": "6,0,-8,6,o o 1q o o p r f",
+"u": "8,0,-6,8,5o 2s 2s 2s 1w 1r", "v": "7,0,-6,7,3b 1i m k s c", "w": "8,0,-6,8,73 2i 2i 1q 1i 1g", "x": "8,0,-6,8,73 18 o o 1o 3i 6", "y": "7,0,-6,7,3b 1i m k c 8 2w 3c 1c", "z": "6,0,-6,6,u 1e 4 9 p 1r",
+"{": "3,0,-9,3,1 3 2 2 2 6 2 2 2 1", "|": "3,1,-9,1,1 1 1 1 1 1 1 1 1 1", "}": "3,1,-8,2,2 3 2 3 3 2 2 2 2", "~": "7,1,-5,5,p n", "’": "3,1,-9,2,2 3 3 2", "‘": "3,0,-8,3,2 2 7",
+"“": "6,0,-9,5,1 b b v", "”": "6,1,-9,4,9 f d b", "–": "7,1,-5,6,1q 1r", "—": "13,1,-5,12,35r 35r", "…": "13,0,-3,12,183 31v 183", "×": "6,1,-6,4,b 6 e 9",
+"£": "8,0,-9,7,c v z z 1c 1k g 35 3j", "°": "4,0,-9,3,2 7 3",
+} },
+22: { space: 6, g: {
+"0": "13,1,-16,11,3c e6 li le eb 16p 16p 16p sh 16r 16r eb lj r2 e4 6w", "1": "13,1,-16,12,xs 34w 34w 68 2o 2o 2o 2o 68 68 5c 5c 5c 68 35q 35r", "2": "13,1,-15,11,6w r0 ee 1dy 1dy lq s 3c dc ow lc 16o 1k3 1hb 17i e8", "3": "12,1,-15,10,e6 b2 7g 7s 1c 3c 70 3q 3 3 lf oz lj se e4 2w", "4": "13,0,-16,13,g 1k 3c 60 d4 pk m0 17c 2s8 5js 6bj 6bi o 1k 73 73", "5": "12,1,-15,10,e4 ag 74 74 ao e4 cu 7b 3 3 oz oz p2 e4 6w",
+"6": "13,1,-16,11,1k 72 cu pb lq e8 19s 1ks 1e6 1dz 16r 16r lj pb e6 70", "7": "12,0,-16,12,1df 1kv 1kv 2rr 2di c c o o 1c 1c 34 34 2o 2o 1s 1s", "8": "13,1,-16,11,6w e4 p2 lf lf le pq se pa 1dv 16r 16r 1dv 1hj se e4", "9": "13,1,-16,11,6o e0 lo 16u 16u 16v 16v pb e7 6z 6 li 1dw 1ks s8 dc", "!": "6,1,-15,4,6 7 7 7 6 6 6 6 6 6 6 0 6 e 6", "\"": "8,1,-16,6,1e 1j 1j 1e 1e i",
+"#": "12,1,-16,11,w 2u 2u 2u 24 5o sf d4 bc 1ku 1ku mo mo m8 19c 19c", "$": "12,1,-20,10,1c 1c 1c 1c 1c 70 e6 mf fa fa m8 ds 1q z mb mb f7 se e4 34 w 1c 1c 1c w", "%": "15,1,-19,13,3 f e 1q 1ks 34c 2hk 4vk 52o 5i8 2u8 5c 72 c6 9u o6 1gu 18c sg 2dc 5j4 4qo 4qo", "&": "15,1,-16,13,5c rk 1gw 180 1gg o0 qu pb 333 4wo 4sw 38w 4s3 4tv 6bj 34e", "'": "4,1,-16,2,3 3 3 3 3 1", "(": "6,1,-17,4,1 3 7 6 6 4 c c c c c c 4 4 6 6 2 3 1",
+")": "6,1,-17,4,c c e 6 7 3 3 3 3 3 3 3 3 2 6 6 c c", "*": "12,1,-16,10,3k 5o 64 3c sf sf 3c 60 64 3w", "+": "11,1,-12,9,o o g e7 e7 o o o o", ",": "7,1,-6,5,6 u v v v f 7 e s s", "-": "14,1,-9,12,1ke 35r 1kv", ".": "8,1,-5,6,u 1q 1r 1q u",
+"/": "12,0,-17,12,3 7 6 c c o 1k 1c 2o 2o 5c 5c ao ao lc 1ds 2rk sg", ":": "8,1,-12,6,8 s 1q 1q s 0 0 u 1q 1r 1q u", ";": "7,1,-12,6,8 s 1q 1q s 0 c u 1q 1r 1q u e s 1k 1k", "<": "10,1,-13,8,2 7 u 1k 6o 5c 68 3c v 7", "=": "14,1,-11,12,35q 35r 2 0 1fm 35r 1ku", ">": "10,1,-13,9,3k cg 6o 1k u 7 e 1o 6o cg",
+"?": "10,1,-16,9,3c e4 aq ar cj df 5q 1o 1k 34 34 w 0 34 34 1c", "@": "15,1,-15,13,ds 1iw 170 2g6 54u 5ga 5ci 5de 5di 5fa 5j0 2dv 2rq 1i4 e0", "A": "12,0,-16,12,2o 6o 6o 6o 6o 6w bc bc bc bc e4 sc p8 lo 1hq 333", "B": "13,1,-16,11,34 1ks ry ar ar ar 7b e6 e6 av ar 77 ar 77 se 1ks", "C": "13,1,-16,11,w e7 sf lr 1dz 16v 16r 16o 16o 16v 16v 16v li m6 e4 6w", "D": "14,1,-16,12,1k0 35k 35o 1e6 li li lj lf lf lf lj li li lq 35o 35k",
+"E": "14,1,-15,12,35q 35r 16r eb fn fk s0 s0 s0 183 177 eb 16r 1kv 35q", "F": "13,1,-16,12,7w 35q 1j3 lf mr mr mo s0 s0 mo mo mo lc lc 340 340", "G": "14,1,-16,12,68 sc 1fg 170 2dq 2do 2dg 2dg 2e7 2e7 2di 2dq 172 1em se dy", "H": "14,1,-15,13,666 5z2 ss 170 170 170 1ks 1ks 170 170 170 170 170 65a 69r g", "I": "11,0,-16,10,71 e7 e7 1k 1k o 1k o o o 1k 1k o 1k an sf 77", "J": "12,0,-16,12,w 73 73 o o o o o o o 17c 2zc 2zc 2s0 1kg rk",
+"K": "13,0,-16,13,1ho 69r 1i4 ew fk gw kg rk rk og mo ew m0 lk 1i4 333", "L": "13,1,-16,12,340 34w 328 lc lc lc lc lc lc lc lf lf lf oz 35r 35q", "M": "15,1,-15,13,5xr 2zj 2zi 2zi 2zi 2zi 14m 2pi 2pi 2pi 2ie 2jq 2jq 63r 60f", "N": "14,1,-16,12,8 30f 333 1hi qu qu qu o6 o6 mu fq ms m4 m6 1e6 34e", "O": "14,1,-16,12,1c s8 1ks 1e6 2rq 2di 2di 2df 2df 2df 2df 2di 16u 1e6 sc e0 6o", "P": "12,1,-15,11,1ko sc 7a 7b 77 lj e6 e4 ds ao ao ao ao qo 1j4",
+"Q": "13,1,-16,12,2o s8 1ek 2rw 2do 2di 2di 2di 2di 2di 2di 2jq 1ks 1ko s8 du j u", "R": "14,0,-16,14,gw 6bc 320 170 170 ss t8 1ko 1kg 188 17c t4 t4 17j 65b cge", "S": "13,1,-15,11,72 se p2 1dy le ow e4 3i 7 sj 16r 16r 1dz 1i6 1ko", "T": "13,0,-16,13,35o 35q 4te 4sm 1mv 1r6 68 2o 2o 2o 2o 2o 2o 68 s8 s8", "U": "14,1,-16,12,1ek 33z 1em 170 170 170 170 170 170 170 170 170 170 lo rc ds", "V": "13,0,-16,14,2ta cjj 5z0 2e0 u0 180 180 180 19s o0 og o0 rk dc cg cg",
+"W": "14,0,-15,14,cn3 53i 1qe 6c 1yc 2r0 2r0 164 10s 114 1fc 1fc 1fc 1fc m0", "X": "13,0,-15,13,666 1ek mo mo ds 68 68 68 68 ds q8 mw 1ek 667 667", "Y": "12,-1,-16,14,666 cn3 2zi m0 mo ds ds 68 68 5c 5c 5c 5c 68 1ks 1ks", "Z": "13,1,-16,11,1o 1ku 17i 17i 17g fs 34 34 68 ci cj oz 1dv 1kv 1kv 1kv", "[": "7,2,-17,4,f f c c c c c c c c c c c c c c c f 7", "\\": "12,1,-17,11,sg 16o 1ds lc ow ao 5c 5c 2o 2o 1c 1c o c c 6 7 3",
+"]": "7,0,-17,5,e f 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 v e", "^": "9,0,-16,9,g 1k 3c 24 5o 5i ar ar", "_": "15,3,2,11,k 1kv 1j4", "`": "5,0,-17,5,g o e 3", "a": "12,1,-11,11,ds sc p8 p8 m4 sc 1hg 170 170 1en s7", "b": "12,-1,-15,13,5xc 2rk e8 e8 hc sc pa li le lf eb le li ri sc",
+"c": "12,1,-11,10,70 72 b3 p3 lj lc lc le p3 e7 70 o", "d": "13,1,-15,12,3g 3g c c cs 1ks 1fg 2rw 2do 2do 2do 2do 2sc 1fi sf 5c", "e": "12,1,-11,10,3c e6 p2 lf lf sf ow lc oz cn 72 1c", "f": "10,0,-16,12,8 3i 73 5j 5j de 1kg cg 5c 5c 5c 5c 5c 5c e0 35k 180", "g": "13,1,-11,11,2v e7 pr lo lo lo s8 s8 16o 16o se 1e7 16r 16r 1j2 e0", "h": "14,0,-15,13,5xc 5xc 16o 16o 19s 1do 1ho 1dw 16s 16s 16s 16s 16s 1e7 68v 2kw",
+"i": "13,1,-15,12,cg cg cg 3k 0 340 34w 2o 2o 2o 2o 2o 2o 3g 35r 2rm", "j": "9,0,-15,8,u u u e 4 3i 7 7 7 7 7 7 3 3 2 6b 6f 6m 70 3c", "k": "14,0,-15,13,5xc 5xc 16o 16o 172 18f 188 19c 1cw 1k0 1kg 1f4 1eg 2zj 69r r", "l": "12,0,-15,12,340 34w 2o 2o 2o 2o 2o 2o 2o 2o 2o 2o 2o dm 35r 32e", "m": "15,1,-11,13,bc 6bg 35o 2y6 2jw 2j0 2j2 2is 2xa 2y6 6bj 5ja", "n": "14,1,-11,13,5m8 5x4 330 1e4 170 170 ss 170 170 2rw 667 2zg",
+"o": "13,1,-11,11,3c e4 pq 1dz 16v 16r 16r 16r 1dz r2 e4 1k", "p": "13,0,-10,12,324 r2 oz lf lf lf lf 77 au e4 mw lc lc 1hc 340", "q": "12,1,-11,11,6c se pq 172 16u 16u 16u 16u lq pq e6 6 6 6 v u", "r": "13,1,-11,11,1e6 1kv dz 6f 5e 5c 3k 5c 5c ds 1kg", "s": "11,1,-11,10,e4 e6 pa li s0 e4 6 lf lj se sc 74", "t": "11,0,-15,11,5c 5c 5c 5c 1ks 1ku cg 5c 5c 5c 5c dj 6f 72 3i 1k",
+"u": "14,0,-11,14,5ko by4 2sc t8 170 170 ss 2e4 2f0 1ku 1kv p2", "v": "13,0,-11,13,1lj 69r 2zi m4 m0 m0 bc c0 ds 6o 68 2o", "w": "15,0,-11,15,826 pa7 o26 53g 1u0 31k 320 320 1fc 1fc 188", "x": "15,0,-11,14,656 clb 1fg mo ds 68 68 dc q8 1fi 69r 667", "y": "13,0,-11,13,pr 69r 1ek lo m0 bc c0 6o 68 68 2o 2f4 62o 69s 328 1ds", "z": "12,1,-11,10,7w se pa lo m0 1c 2q 5f cj qv sf 7i",
+"{": "6,1,-16,4,1 3 6 6 4 6 6 6 e e 6 6 6 6 6 7 3", "|": "6,2,-16,2,3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3", "}": "6,1,-16,4,c c 6 6 7 6 6 6 3 7 6 6 6 7 7 e c", "~": "12,1,-9,10,cj dv qn lc", "’": "6,1,-16,4,2 f f 7 3 6 c", "‘": "6,1,-15,4,7 6 c e f f 4",
+"“": "10,1,-16,8,1 37 2u 5i 6n 73 6v 1u", "”": "10,1,-16,9,1w dq dr 6n 2u 5i b0 8", "–": "13,1,-9,11,lr 1kv 1kv", "—": "25,1,-9,22,13bx3 2hwcf 2hwcf", "…": "23,1,-5,21,l5hj 17mof 18byn 17mkv l2ww", "×": "10,1,-12,8,1 6b 2u 1o s 1q 2v 5f",
+"£": "14,1,-16,12,34 e4 pa 16v 173 173 16s e8 340 1j4 74 74 32b 2o3 2pz 326 1o", "°": "7,1,-16,5,c u r j u 4",
+} },
+};
+})();
+;
+(function () {
+'use strict';
+const INK = { bone: '#ddd3bd', dim: '#958b78', line: '#4a4337', rust: '#b5301f', amber: '#e0b04a', good: '#7fae6a', bad: '#d03a28', off: '#3a342b' };
+const EDGE = 14, BULL = ['w...........w', 'ww.........ww', '.ww.bbbbb.ww.', '..wbbbbbbbw..', 'dbbbbbbbbbbbd', '.dbb.bbb.bbd.', '...bbbbbbb...', '...bdbbbdb...', '....ddddd....', '....d.d.d....', '.....ddd.....'], HIDE = { w: INK.bone, b: INK.dim, d: '#5d5547' };
+const PLAIN = { '\u2018': "'", '\u2019': '\u2019' }, clean = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\t/g, ' ');
+const ease = (f) => { f = Math.max(0, Math.min(1, f)); return f * f * (3 - 2 * f); };
 class HudLayer {
-constructor(renderer, root) {
-this.R = renderer; this.root = root; this.on = false;
+constructor(renderer, hud) {
+this.R = renderer; this.hud = hud; this.INK = INK; this.u = 1; this.runs = new Map(); this.bars = 0; this.last = performance.now();
 this.cv = document.createElement('canvas'); this.c = this.cv.getContext('2d');
-const src = (window.G_EMBEDDED_ASSETS && window.G_EMBEDDED_ASSETS['assets/ui/health.png']) || 'assets/ui/health.png';
-this.heart = new Image(); this.heart.src = src;
+this.face = new Image(); this.face.src = (window.G_EMBEDDED_ASSETS && window.G_EMBEDDED_ASSETS['assets/ui/health.png']) || 'assets/ui/health.png';
 renderer.uiLayer = this;
 }
-$(id) { return this.root.querySelector('#' + id); }
-update() {
-const want = document.body.classList.contains('psx');
-if (want !== this.on) { this.on = want; document.body.classList.toggle('hud-in-frame', want); }
+update() { }
+glyph(ch, size) { const T = G.TYPE[size], g = T.g; let q = g[ch] ?? g[PLAIN[ch]] ?? g['?']; if (typeof q === 'string') { const [adv, x, y, w, rows] = q.split(','); q = g[ch in g ? ch : '?'] = { adv: +adv, x: +x, y: +y, w: +w, rows: rows.split(' ').map((r) => parseInt(r, 36)) }; } return q; }
+width(s, size = 12) { let w = 0; for (const ch of clean(s)) w += ch === ' ' ? G.TYPE[size].space : this.glyph(ch, size).adv; return w * this.u; }
+type(s, x, y, { size = 12, col = INK.bone, align = 'left', edge = 'shadow' } = {}) {
+s = clean(s); if (!s) return 0; const u = this.u, id = size + edge + col + '|' + s; let r = this.runs.get(id);
+if (!r) {
+if (this.runs.size > 240) this.runs.clear();
+const w = this.width(s, size) / u, cv = document.createElement('canvas'), up = Math.round(size * 1.1); cv.width = w + 6; cv.height = Math.round(size * 1.6); const c = cv.getContext('2d');
+const put = (dx, dy, k) => { c.fillStyle = k; let q = 2 + dx; for (const ch of s) { if (ch === ' ') { q += G.TYPE[size].space; continue; } const g = this.glyph(ch, size); g.rows.forEach((v, j) => { for (let i = 0; i < g.w; i++) if (Math.floor(v / 2 ** (g.w - 1 - i)) % 2) c.fillRect(q + g.x + i, up + g.y + j + dy, 1, 1); }); q += g.adv; } };
+if (edge === 'outline') for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { if (a || b) put(a, b, '#000'); } else if (edge === 'shadow') put(1, 1, '#000');
+put(0, 0, col); this.runs.set(id, r = { cv, w, up });
 }
-vis(el) { if (!el) return 0; const cs = getComputedStyle(el); if (cs.display === 'none') return 0; return +cs.opacity; }
-text(s, x, y, px, col, align = 'left', shadow = 1) {
-const c = this.c; c.font = `${px}px ${FONT}`; c.textAlign = align; c.textBaseline = 'top';
-c.fillStyle = '#000'; c.fillText(s, Math.round(x) + shadow, Math.round(y) + shadow);
-c.fillStyle = col; c.fillText(s, Math.round(x), Math.round(y));
+const X = Math.round(align === 'center' ? x - r.w * u / 2 : align === 'right' ? x - r.w * u : x); this.c.drawImage(r.cv, X - 2 * u, Math.round(y) - r.up * u, r.cv.width * u, r.cv.height * u); return r.w * u;
 }
-tiny(s, x, y, u, col) {
-const c = this.c, T = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u2019/g, "'").toUpperCase();
-for (const [o, k] of [[u, '#000'], [0, col]]) {
-c.fillStyle = k; let q = Math.round(x) + o;
-for (const ch of T) { const g = TINY[ch]; if (!g) { q += 3 * u; continue; } g.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') c.fillRect(q + i * u, Math.round(y) + o + j * u, u, u); }); q += (g[0].length + 1) * u; }
+wrap(s, max, size = 12, even = false) {
+const out = []; for (const para of clean(s).split('\n')) {
+const go = (lim) => { const L = []; let l = ''; for (const w of para.split(' ')) { const t = l ? l + ' ' + w : w; if (l && this.width(t, size) > lim) { L.push(l); l = w; } else l = t; } L.push(l); return L; };
+let L = go(max); if (even && L.length > 1) for (let m = max * 0.5; m < max; m += 4 * this.u) { const q = go(m); if (q.length === L.length) { L = q; break; } } out.push(...L);
+} return out;
 }
+box(x, y, w, h, col) { this.c.fillStyle = col; this.c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+rule(x, y, w) { this.box(x, y, w, this.u, INK.dim); }
+key(k, x, y) { const u = this.u, w = this.width(k) + 6 * u; this.box(x - u, y - 11 * u, w + 2 * u, 15 * u, '#000'); this.box(x, y - 10 * u, w, 13 * u, INK.bone); this.box(x + u, y - 9 * u, w - 2 * u, 11 * u, '#14110d'); this.type(k, x + 3 * u, y, { edge: 'none' }); return w; }
+condition(x, y, hp, max, t) {
+const c = this.c, u = this.u, f = max ? hp / max : 0, col = f > 0.6 ? INK.good : f > 0.3 ? INK.amber : INK.bad, W = 40, off = Math.floor(t * (26 + 30 * (1 - f)));
+if (this.face.complete && this.face.naturalWidth) { this.box(x - u, y - u, 18 * u, 18 * u, '#000'); c.drawImage(this.face, x, y, 16 * u, 16 * u); }
+const X = x + 20 * u, Y = y + 7 * u, a0 = c.globalAlpha; let y0 = 0;
+for (let i = 0; i < W; i++) {
+const p = (i + off) % 24, v = hp <= 0 ? 0 : p === 9 ? -2 : p === 11 ? 6 : p === 12 ? 2 : p === 13 ? -4 : p === 16 ? 2 : 0, a = Math.max(v, y0), b = Math.min(v, y0); y0 = v;
+c.globalAlpha = a0; this.box(X + i * u, Y - (a - 1) * u, u, (a - b + 1) * u, '#000'); c.globalAlpha = a0 * (0.25 + 0.75 * i / W); this.box(X + i * u, Y - a * u, u, (a - b + 1) * u, col);
 }
-tinyW(s, u) { let w = 0; for (const ch of String(s).toUpperCase()) { const g = TINY[ch]; w += (g ? g[0].length + 1 : 3) * u; } return w; }
-wrap(s, px, maxW) {
-const c = this.c; c.font = `${px}px ${FONT}`; const out = [];
-for (const para of String(s).split('\n')) {
-let line = '';
-for (const w of para.split(' ')) { const t = line ? line + ' ' + w : w; if (line && c.measureText(t).width > maxW) { out.push(line); line = w; } else line = t; }
-out.push(line);
+c.globalAlpha = a0; const w = Math.max(1, Math.floor(W / Math.max(1, max)) - 2); for (let i = 0; i < max; i++) { const q = X + i * (w + 2) * u; this.box(q, y + 14 * u, w * u, 3 * u, '#000'); this.box(q, y + 14 * u, w * u, 2 * u, i < hp ? col : INK.off); }
 }
-return out;
+blood(W, H, k) {
+const u = this.u, n = Math.round(Math.min(1, k) * 8); if (!n) return; const w = Math.ceil(W / u), h = Math.ceil(H / u), id = w + 'x' + h; if (this.bloodId !== id) { this.bloodId = id; this.bloods = []; }
+if (!this.bloods[n]) {
+const cv = this.bloods[n] = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'), rnd = (i, j) => { const q = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return q - Math.floor(q); }; c.fillStyle = 'rgba(96,8,5,.75)';
+for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const e = Math.max(Math.abs(x / w - 0.5), Math.abs(y / h - 0.5)) * 2, a = (e - (1.1 - 0.4 * n / 8)) * 2.4; if (a > 0 && rnd(x >> 1, y >> 1) < a) c.fillRect(x, y, 1, 1); }
 }
-box(cx, y, lines, px, pad, alpha, col = '#fff') {
-const c = this.c; c.font = `${px}px ${FONT}`;
-const w = Math.max(...lines.map((l) => c.measureText(l).width)) + pad * 2, h = lines.length * (px + 2) + pad * 2 - 2;
-c.globalAlpha = alpha; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(Math.round(cx - w / 2), Math.round(y), Math.round(w), Math.round(h));
-lines.forEach((l, i) => this.text(l, cx, y + pad + i * (px + 2), px, col, 'center'));
-c.globalAlpha = 1;
+this.c.drawImage(this.bloods[n], 0, 0, w * u, h * u);
 }
 drawInto(gl, fbo, W, H) {
-if (!this.on && !this.title && !this.menu && !this.scene && !(this.ending && (this.ending.on || this.ending.wait))) return;
-const cv = this.cv, c = this.c;
-if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = false;
-let over = false; const u = Math.max(1, Math.round(H / 300)), sm = 14 * u, big = 28 * u;
-if (this.menu) { this.menu.paint(this, W, H, u); this.blit(gl, fbo, W, H); return; }
-if (this.ending && this.ending.on) { this.ending.paint(this, W, H, u); this.blit(gl, fbo, W, H); return; }
-if (this.scene) { const on = this.scene.on, some = this.scene.paint(this, W, H); if (on || (some && !this.on)) { this.blit(gl, fbo, W, H); return; } if (some) over = true; }
-if (this.title) this.since = performance.now();
-let any = over; if (!this.on && !this.title) { if (this.ending.paint(this, W, H, u) || over) this.blit(gl, fbo, W, H); return; } if (!this.on || this.title) { this.title.paint(this, W, H, u); this.blit(gl, fbo, W, H); return; }
-const hurt = this.vis(this.$('hurt')); if (hurt > 0) { c.globalAlpha = hurt; c.fillStyle = 'rgba(170,0,0,.45)'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; any = true; }
-if (this.vis(this.$('crosshair')) > 0) { this.text('+', W / 2, H / 2 - sm / 2 - u, sm, 'rgba(255,255,255,.8)', 'center', u); any = true; }
-const pr = this.$('prompt'); if (this.vis(pr) > 0 && pr.textContent) { this.box(W / 2, H * 0.58, [pr.textContent], sm, 3 * u, 1); any = true; }
-const to = this.$('toast'), ta = this.vis(to); if (ta > 0.02 && to.textContent) { this.box(W / 2, H * 0.18, this.wrap(to.textContent, sm, W * 0.86), sm, 3 * u, ta); any = true; }
-const ov = this.$('overlay'), oa = this.vis(ov); if (oa > 0.02 && ov.textContent) { const lines = this.wrap(ov.textContent, sm, W * 0.78); this.box(W / 2, Math.max(H * 0.62, H * 0.58 + sm + 10 * u), lines, sm, 5 * u, oa);
-any = true; }
-let roomW = 0;
-const rm = this.$('room'); if (this.vis(rm) > 0) {
-const name = rm.querySelector('b').textContent, lvl = rm.querySelector('span').textContent;
-this.text(name, 6 * u, H - sm - 6 * u - (lvl ? sm : 0), sm, '#eee', 'left', u); roomW = 6 * u + Math.max(c.measureText(name).width, c.measureText(lvl).width);
-if (lvl) { c.globalAlpha = 0.8; this.text(lvl, 6 * u, H - sm - 4 * u, sm, '#eee', 'left', u); c.globalAlpha = 1; }
-any = true;
-}
-const pw = G.svc('powers'); if (pw && pw.active.length) {
-let y = H - 13 * u - (roomW > W / 2 - 40 * u ? 32 * u : 0); for (const a of pw.active) {
-const bw = 64 * u, x = Math.round(W / 2 - bw / 2), f = a.time > 0 ? Math.max(0, a.left / a.time) : 1, low = a.time > 0 && a.left < 3 && Math.floor(a.left * 4) % 2 === 0; const name = String(a.def.name || '').slice(0, 26);
-this.tiny(name, W / 2 - this.tinyW(name, u) / 2, y - 8 * u, u, low ? '#fff' : '#f2c14e'); c.fillStyle = '#000'; c.fillRect(x - u, y - u, bw + 2 * u, 5 * u); c.fillStyle = '#4a3a14'; c.fillRect(x, y, bw, 3 * u); c.fillStyle = low ? '#fff' : '#f2c14e'; c.fillRect(x, y, Math.round(bw * f), 3 * u); y -= 18 * u;
-}
-any = true;
-}
-const hp = this.$('health'); if (this.vis(hp) > 0 && this.heart.complete && this.heart.naturalWidth) {
-const imgs = [...hp.querySelectorAll('img')], s = 14 * u + 2, gap = 2 * u;
-imgs.forEach((im, i) => {
-const x = W - 5 * u - (imgs.length - i) * (s + gap) + gap, y = 5 * u, lost = im.classList.contains('lost');
-c.globalAlpha = lost ? 0.25 : 1; c.filter = lost ? 'grayscale(1) brightness(.5)' : 'none';
-c.drawImage(this.heart, x, y, s, s); c.filter = 'none'; c.globalAlpha = 1;
-});
-any = true;
-}
-const bl = this.$('bulls'); if (this.vis(bl) > 0 && bl.textContent) {
-const [lab, num] = [bl.querySelector('span').textContent + ' ', bl.querySelector('b').textContent], y = 6 * u, t = (performance.now() - (+bl.dataset.at || -1e9)) / 1000, hop = t < 0.3 ? Math.round(Math.sin(t / 0.3 * Math.PI) * 3 * u) : 0;
-this.text(lab, 7 * u, y, sm, '#b5afa6', 'left', u); const x = 7 * u + c.measureText(lab).width; this.text(num, x, y - hop, sm, t < 1.4 && Math.floor(t * 8) % 2 === 0 ? '#ff3a2e' : '#fff', 'left', u); any = true;
-}
-const it = this.$('intro'), ia = this.vis(it); if (ia > 0.01) {
-const tpx = it.classList.contains('small') ? sm : big, col = it.style.color || '#eee';
-const tl = this.wrap(it.querySelector('.t').textContent, tpx, W * 0.86), sl = it.querySelector('.s').textContent ? this.wrap(it.querySelector('.s').textContent, sm, W * 0.86) : [];
-const h = tl.length * (tpx + 2) + (sl.length ? 6 * u + sl.length * (sm + 2) : 0); let y = H * 0.38 - h / 2;
-c.globalAlpha = ia; tl.forEach((l) => { this.text(l, W / 2, y, tpx, col, 'center', 2 * u); y += tpx + 2; });
-y += 6 * u; c.globalAlpha = ia * 0.85; sl.forEach((l) => { this.text(l, W / 2, y, sm, col, 'center', u); y += sm + 2; });
-c.globalAlpha = 1; any = true;
-}
-const de = this.$('death'), da = this.vis(de); if (da > 0.02) {
-c.globalAlpha = da; c.fillStyle = 'rgba(90,0,0,.65)'; c.fillRect(0, 0, W, H);
-const lines = this.wrap(de.textContent, big, W * 0.9); lines.forEach((l, i) => this.text(l, W / 2, H / 2 - (lines.length * (big + 2)) / 2 + i * (big + 2), big, '#e22', 'center', 2 * u));
-c.globalAlpha = 1; any = true;
-}
-if (!any) return; const f = (performance.now() - (this.since || -1e9)) / 700;
+const cv = this.cv, c = this.c, now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+c.globalAlpha = 1; c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = false; const u = this.u = Math.max(1, Math.round(H / 300)), done = () => this.blit(gl, fbo, W, H);
+if (this.menu) { this.menu.paint(this, W, H, u); return done(); }
+if (this.ending && this.ending.on) { this.ending.paint(this, W, H, u); return done(); }
+if (this.scene) { const on = this.scene.on; this.scene.paint(this, W, H); if (on) return done(); }
+if (this.title) { this.since = now; this.title.paint(this, W, H, u); return done(); }
+const S = this.hud, f = (now - (this.since || -1e9)) / 700;
+c.save(); this.play(S, W, H, u, dt); c.restore();
 if (f < 1) { c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${f})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
 if (this.ending) this.ending.paint(this, W, H, u);
-this.blit(gl, fbo, W, H);
+done();
+}
+play(S, W, H, u, dt) {
+const c = this.c, E = EDGE * u, dead = S.now - S.at.death; if (dead < 60) { this.death(S, W, H, u, dead); return; }
+{ const hurt = Math.max(0, 1 - (S.now - S.at.hurt) / 0.7), low = S.health === 1 ? 0.6 + 0.25 * Math.max(0, Math.sin(S.now * 5)) : 0; this.blood(W, H, Math.max(hurt, low)); }
+const I = S.introT0 !== undefined && S.introPages ? S.introPages[Math.max(0, S.introPage)] : null; let foot = 0; this.bars = Math.max(0, Math.min(1, this.bars + (I ? dt : -dt) / 0.8));
+if (this.bars > 0) {
+const look = S.introLook, size = look && look.big ? 22 : 12, line = (size === 22 ? 24 : 14) * u, col = look && look.color ? `rgb(${look.color.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255)).join(',')})` : INK.bone;
+const T = I && I.text ? this.wrap(I.text, W - 40 * u, size, true) : [], B = I && I.sub ? this.wrap(I.sub, W - 40 * u, 12, true) : [], need = Math.max(42 * u, T.length * line + B.length * 14 * u + 16 * u); this.tall = I ? Math.max(this.tall || 0, need) : this.tall || 42 * u;
+const k = ease(this.bars), top = Math.round(27 * u * k); foot = Math.round(this.tall * k); this.box(0, 0, W, top, '#000'); this.box(0, H - foot, W, foot, '#000');
+const a = S.introAlpha(); if (a > 0) { c.globalAlpha = a * k; let y = H - this.tall / 2 - (T.length * line + B.length * 14 * u) / 2 + (size === 22 ? 17 : 10) * u; for (const l of T) { this.type(l, W / 2, y, { size, col, align: 'center' }); y += line; } for (const l of B) { this.type(l, W / 2, y - (size === 22 ? 5 : 0) * u, { col: INK.dim, align: 'center' }); y += 14 * u; } c.globalAlpha = 1; }
+} else this.tall = 0;
+{ const x = Math.round(W / 2), y = Math.round(H / 2); this.box(x - u, y, 4 * u, 2 * u, 'rgba(0,0,0,.6)'); this.box(x, y - u, 2 * u, 4 * u, 'rgba(0,0,0,.6)'); this.box(x - u, y, 3 * u, u, INK.bone); this.box(x, y - u, u, 3 * u, INK.bone);
+if (S.focus) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const X = x + a * 6 * u, Y = y + b * 5 * u; this.box(X + u, Y + u, u, u, '#000'); this.box(X, Y, u, u, INK.bone); this.box(X - a * u, Y, u, u, INK.bone); this.box(X, Y - b * u, u, u, INK.bone); } }
+const right = W / 2 + 0.24 * H, left = E, max = Math.min(right - left, 200 * u), mid = (w) => Math.round(Math.max(left + w / 2, Math.min(W / 2 - 12 * u, right - w / 2))); let y = H - foot - E, reach = W;
+const say = (s, a) => { if (a <= 0.02) return; c.globalAlpha = Math.min(1, a); const L = this.wrap(s, Math.min(max, 170 * u), 12, true), w = Math.max(...L.map((l) => this.width(l))), x = mid(w); L.forEach((l, i) => this.type(l, x, y - (L.length - 1 - i) * 13 * u, { align: 'center', edge: 'outline' })); y -= L.length * 13 * u + 5 * u; reach = Math.min(reach, x - w / 2); c.globalAlpha = 1; };
+if (S.focus) {
+const F = S.focus, shut = F.type === 'door' && F.door.locked && F.door.tried, label = this.label(F.label), k = shut ? '' : G.keyName ? G.keyName('interact') : 'E', kw = k ? this.width(k) + 11 * u : 0, L = this.wrap(label, max - kw, 12, true), w = Math.max(...L.map((l) => this.width(l))), x = mid(w + kw) - Math.round((w + kw) / 2), y1 = y - (L.length - 1) * 13 * u;
+if (k) this.key(k, x, y1); L.forEach((l, i) => this.type(l, x + kw, y1 + i * 13 * u, { col: shut ? INK.dim : INK.bone, edge: 'outline' })); y = y1 - 19 * u; reach = Math.min(reach, x);
+}
+if (S.over.k > 0.02 && S.over.text) say(S.over.text, S.over.k); if (S.msg.left > 0 && S.msg.text) say(S.msg.text, S.msg.left / 0.4);
+const pw = G.svc('powers'); for (const a of pw ? pw.active : []) {
+const w = 48 * u, x = mid(w), f = a.time > 0 ? Math.max(0, a.left / a.time) : 1, off = a.time > 0 && a.left < 3 && Math.floor(a.left * 4) % 2 === 0, col = off ? INK.bone : INK.amber;
+this.type(String(a.def.name || '').slice(0, 28), x, y - 3 * u, { col, align: 'center', edge: 'outline' }); this.box(x - w / 2 - u, y, w + 2 * u, 3 * u, '#000'); this.box(x - w / 2, y + u, Math.round(w * f), u, col); reach = Math.min(reach, x - this.width(a.def.name || '') / 2); y -= 20 * u;
+}
+if (S.healthK > 0) { c.globalAlpha = S.healthK; this.condition(E, (reach < E + 66 * u ? Math.min(y + 13 * u, H - foot - E) : H - foot - E) - 14 * u - (reach < E + 66 * u ? 8 * u : 0), S.health, S.max, S.now); c.globalAlpha = 1; }
+const top = 22 * u;
+const clear = 1 - ease(this.bars);
+if (S.roomK * clear > 0 && S.place.name) { c.globalAlpha = S.roomK * clear; const L = this.wrap(S.place.name, W * 0.52), w = Math.max(40 * u, ...L.map((l) => this.width(l))); let q = top; for (const l of L) { this.type(l, E, q); q += 13 * u; } this.box(E + u, q - 8 * u, w, u, '#000'); this.box(E, q - 9 * u, w, u, INK.dim); if (S.place.level) this.type(S.place.level, E, q + 3 * u, { col: INK.dim }); c.globalAlpha = 1; }
+if (S.bullsK * clear > 0 && S.bulls > 0) {
+c.globalAlpha = S.bullsK * clear; const s = S.bulls === 1 ? '1 bull left' : S.bulls + ' bulls left', t = S.now - S.at.kill, x = W - E, w = this.type(s, x, top, { align: 'right', col: t < 1.2 && Math.floor(t * 7) % 2 === 0 ? INK.bad : INK.bone });
+const X = x - w - 17 * u, Y = top - 9 * u; for (const o of [u, 0]) BULL.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (HIDE[r[i]]) this.box(X + i * u + o, Y + j * u + o, u, u, o ? '#000' : HIDE[r[i]]); }); c.globalAlpha = 1;
+}
+}
+label(s) { return String(s).replace(/^(\S+ )([A-Z])(?=[a-z]+(?!\S*')(\s|$))/, (m, a, b) => a + b.toLowerCase()); }
+death(S, W, H, u, t) {
+const c = this.c; this.blood(W, H, 1 - t / 1.5); c.globalAlpha = 0.88 * ease(t / 1.1); this.box(0, 0, W, H, '#040201'); const a = ease((t - 0.5) / 0.7); if (a <= 0) { c.globalAlpha = 1; return; }
+c.globalAlpha = a; this.type('You are dead', W / 2, H / 2 - 2 * u, { size: 22, col: INK.rust, align: 'center' }); let y = H / 2 + 18 * u; for (const l of S.deathMsg ? this.wrap(S.deathMsg, W * 0.8, 12, true) : []) { this.type(l, W / 2, y, { col: INK.dim, align: 'center' }); y += 14 * u; } c.globalAlpha = 1;
 }
 blit(gl, fbo, W, H) {
 if (!this.prog) {
@@ -10675,21 +10697,16 @@ if (!this.on) { const k = (this.wait - T.wait) / T.fade; black(k); return k > 0;
 const t = this.on.t; black(1 - t / T.fade); const a = ease((t - this.at) / T.in), hint = this.say('hint');
 if (a > 0) {
 c.globalAlpha = a; this.words(L, W, H, u);
-const b = ease((t - this.at - T.in - T.again) / 1.2); if (b > 0 && hint) { const s = hint; c.globalAlpha = b; L.tiny(s, W / 2 - L.tinyW(s, u) / 2, H - 14 * u, u, this.ink()); } c.globalAlpha = 1;
+const b = ease((t - this.at - T.in - T.again) / 1.2); if (b > 0 && hint) { const s = hint; c.globalAlpha = b; L.type(s, W / 2, H - 14 * u, { col: this.ink(), align: 'center', edge: 'outline' }); } c.globalAlpha = 1;
 }
 return true;
 }
 say(k) { return String(this.cfg[k] || '').replace(/\{title\}/g, G.data.config.title || '').trim(); }
 ink() { return `rgb(${(this.cfg.color || [1, 1, 1]).map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255)).join(',')})`; }
 words(L, W, H, u) {
-const c = L.c, big = 28 * u, sm = 14 * u, ink = this.ink(), title = this.say('title'), text = this.say('text'), put = (l, y, px, sh) => { c.font = `${px}px 'PSX Pixel', monospace`; L.text(l, Math.round((W - c.measureText(l).width) / 2), y, px, ink, 'left', sh); };
-let y = Math.round(H * 0.11); if (title) { for (const l of L.wrap(title, big, W * 0.94)) { put(l, y, big, 2 * u); y += big + 2 * u; } y += 5 * u; }
-c.font = `${sm}px 'PSX Pixel', monospace`; const lines = [];
-for (const para of text ? text.split('\n') : []) {
-const w = para.split(' '), wide = (a, b) => c.measureText(w.slice(a, b).join(' ')).width; if (wide(0) <= W * 0.9) { lines.push(para); continue; }
-let cut = 1, best = 1e9; for (let k = 1; k < w.length; k++) { const m = Math.max(wide(0, k), wide(k)); if (m < best) { best = m; cut = k; } } lines.push(...(best < W * 0.94 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : L.wrap(para, sm, W * 0.9)));
-}
-for (const l of lines) { put(l, y, sm, u); y += sm + 4 * u; }
+const col = this.ink(), title = this.say('title'), text = this.say('text'), put = (l, size) => L.type(l, W / 2, y, { size, col, align: 'center', edge: 'outline' });
+let y = Math.round(H * 0.11) + 16 * u; if (title) { for (const l of L.wrap(title, W * 0.94, 22)) { put(l, 22); y += 25 * u; } y -= 2 * u; }
+for (const l of text ? L.wrap(text, W * 0.9, 12, true) : []) { put(l, 12); y += 15 * u; }
 }
 }
 G.EndingSystem = EndingSystem;
@@ -10773,12 +10790,6 @@ const to = G.power(w); if (this[k] === to) continue; this[k] += (to - this[k]) *
 if (k === 'fog') R.env.fogRange = (A.fogRange || [1, 12]).map((v) => v * this.fog); else R.env.bright = (A.bright ?? 1) * this.light;
 }
 { const to = G.power('drunk', 0), d = R.drunk || 0; R.drunk = Math.abs(to - d) < 0.004 ? to : d + (to - d) * Math.min(1, dt * (to > d ? 1.4 : 0.9)); }
-this.paint();
-}
-paint() {
-const el = document.getElementById('power'); if (!el || document.body.classList.contains('hud-in-frame')) return; const key = this.active.map((a) => a.def.id).join();
-if (key !== this.key) { this.key = key; el.replaceChildren(...this.active.map((a) => { const d = document.createElement('div'), i = document.createElement('i'); d.textContent = a.def.name || ''; i.append(document.createElement('b')); d.append(i); return d; })); }
-this.active.forEach((a, k) => { const b = el.children[k] && el.children[k].querySelector('b'); if (b) b.style.width = (a.time > 0 ? Math.max(0, a.left / a.time) * 100 : 100) + '%'; });
 }
 }
 G.PowerSystem = PowerSystem;
@@ -10881,6 +10892,7 @@ G.TitleScreen = TitleScreen;
 'use strict';
 const NAMES = { Mouse0: 'Click', Mouse1: 'Middle click', Mouse2: 'Right click', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', Escape: 'Esc' };
 const key = (a) => { const c = ((G.data.config.bindings || {})[a] || [])[0] || ''; return NAMES[c] || c.replace(/^(Key|Digit)/, ''); };
+G.keyName = key;
 class Controls {
 constructor(layer, input, hud, menu) {
 this.layer = layer; this.input = input; this.hud = hud; this.on = false; this.live = false;
@@ -10912,13 +10924,17 @@ if (this.again) return; const t0 = performance.now();
 const ask = () => { this.again = 0; if (!this.on) return; if (performance.now() - t0 > 2000 || !this.input.lock()) { this.close(); return; } this.again = setTimeout(ask, 250); };
 ask();
 }
-paintHint(L, W, H, u, alpha) { const s = 'Press Esc to see controls'; L.c.globalAlpha = alpha; L.tiny(s, W / 2 - L.tinyW(s, u) / 2, H - 22 * u, u, '#8a847c'); L.c.globalAlpha = 1; }
+paintHint(L, W, H, u, alpha) { L.c.globalAlpha = alpha; L.type('Press Esc to see controls', W / 2, H - 16 * u, { col: L.INK.dim, align: 'center' }); L.c.globalAlpha = 1; }
 paint(L, W, H, u) {
-const c = L.c, R = this.rows().filter((r) => r[0] !== 'Esc'), sm = 14 * u, big = 28 * u, up = 17 * u, h = big + 12 * u + R.length * up + 14 * u; let y = Math.round((H - h) / 2);
-c.fillStyle = L.title ? '#000' : 'rgba(0,0,0,.66)'; c.fillRect(0, 0, W, H);
-L.text(L.title ? 'Controls' : 'Paused', W / 2, y, big, '#c21212', 'center', 2 * u); y += big + 12 * u;
-const x = Math.round(W / 2 - 6 * u); for (const [k, what] of R) { c.font = `${sm}px 'PSX Pixel', monospace`; L.text(k, x - 6 * u - c.measureText(k).width, y, sm, '#fff', 'left', u); L.text(what, x + 6 * u, y, sm, '#b5afa6', 'left', u); y += up; }
-const s = 'Click to continue'; L.tiny(s, W / 2 - L.tinyW(s, u) / 2, y + 9 * u, u, '#8a847c');
+const c = L.c, K = L.INK, R = this.rows().filter((r) => r[0] !== 'Esc'), game = !L.title, S = this.hud, up = 14 * u, w = 260 * u, h = 70 * u + R.length * up, x = Math.round((W - w) / 2), y = Math.round((H - h) / 2) + 22 * u;
+c.fillStyle = game ? 'rgba(6,5,3,.8)' : '#000'; c.fillRect(0, 0, W, H);
+L.type(game ? 'Paused' : 'Controls', x, y, { size: 22 }); L.rule(x, y + 6 * u, w);
+R.forEach(([k, what], i) => { L.type(k, x, y + 25 * u + i * up, { col: K.dim }); L.type(what, x + 80 * u, y + 25 * u + i * up); });
+const foot = y + 22 * u + R.length * up; L.rule(x, foot, w); L.type('Click to continue', x, foot + 14 * u, { col: K.dim });
+if (!game) return;
+const sx = x + 180 * u; c.fillStyle = K.line; c.fillRect(sx - 9 * u, y + 15 * u, u, foot - y - 23 * u);
+L.condition(sx, y + 17 * u, S.health, S.max, S.now); let q = y + 55 * u; for (const l of L.wrap(S.place.name, 82 * u)) { L.type(l, sx, q); q += 13 * u; } L.type(S.place.level, sx, q, { col: K.dim }); q += 21 * u;
+if (S.bulls !== null) L.type(S.bulls === 1 ? '1 bull left' : S.bulls + ' bulls left', sx, q);
 }
 }
 G.Controls = Controls;
@@ -10975,7 +10991,7 @@ const aftermath = (dt) => { for (const q of after.values()) if (!q.done && (q.wa
 const traffic = new G.TrafficSystem(physics);
 { const A = cfg.atmosphere || {}, st = document.documentElement.style; st.setProperty('--vignette', A.vignette ?? 0.75); st.setProperty('--grain', A.grain ?? 0.07); }
 const hud = new G.HUD(document.getElementById('hud'));
-const hudLayer = G.HudLayer ? new G.HudLayer(renderer, document.getElementById('hud')) : null;
+const hudLayer = G.HudLayer ? new G.HudLayer(renderer, hud) : null;
 const oranges = new G.OrangeSystem(input);
 const orbs = new G.OrbSystem();
 const sound = new G.SoundSystem();
