@@ -18,7 +18,9 @@
     ],
     "ambient": 0.1,
     "vignette": 0,
-    "grain": 0.01
+    "grain": 0.01,
+    "wind": 0.3,
+    "gusts": 0.5
   },
   "layers": [
     {
@@ -103,6 +105,107 @@
     }
   ],
   "music": "midwestern-stream-house:music/theme",
+  "logic": [
+    {"id":"heather-appears","name":"Heather appears",
+      "steps": [
+        {"id":"n1","type":"core:npc","x":0,"y":0,"o":{"npc":"midwestern-stream-house:bull"}},
+        {"id":"n2","type":"core:count","x":260,"y":0,"o":{"to":6}},
+        {"id":"n3","type":"core:do-open","x":520,"y":0,"o":{"target":"h0161"}},
+        {"id":"n4","type":"core:wait","x":780,"y":0,"o":{"time":1}},
+        {"id":"n5","type":"core:do-spawn","x":1040,"y":0,"o":{"target":"heather"}},
+        {"id":"n6","type":"core:do-cutscene","x":1300,"y":0,"o":{"target":"heather-downstairs"}}
+      ],
+      "wires": [
+        {"from":"n1","out":"dies","to":"n2","in":"in"},
+        {"from":"n2","out":"out","to":"n3","in":"in"},
+        {"from":"n3","out":"out","to":"n4","in":"in"},
+        {"from":"n4","out":"out","to":"n5","in":"in"},
+        {"from":"n5","out":"out","to":"n6","in":"in"}
+      ]
+    },
+    {"id":"finale-starts","name":"Finale starts",
+      "steps": [
+        {"id":"n1","type":"core:npc","x":0,"y":0,"o":{"npc":"midwestern-stream-house:bull"}},
+        {"id":"n2","type":"core:npc","x":0,"y":160,"o":{"npc":"midwestern-stream-house:heather"}},
+        {"id":"n3","type":"core:npc","x":0,"y":320,"o":{"npc":"midwestern-stream-house:ppp"}},
+        {"id":"n4","type":"core:npc","x":0,"y":480,"o":{"npc":"midwestern-stream-house:andy"}},
+        {"id":"n5","type":"core:all","x":260,"y":240,"o":{"n":4}},
+        {"id":"n6","type":"core:wait","x":520,"y":240,"o":{"time":2}},
+        {"id":"n7","type":"core:do-cutscene","x":780,"y":240,"o":{"target":"truck-wakes"}},
+        {"id":"n8","type":"core:cutscene","x":0,"y":660,"o":{"cutscene":"truck-wakes"}},
+        {"id":"n9","type":"core:do-wake","x":260,"y":660,"o":{"target":"arrival-truck"}},
+        {"id":"n10","type":"core:wait","x":520,"y":660,"o":{"time":0.5}},
+        {"id":"n11","type":"core:do-checkpoint","x":780,"y":660}
+      ],
+      "wires": [
+        {"from":"n1","out":"last","to":"n5","in":"A"},
+        {"from":"n2","out":"dies","to":"n5","in":"B"},
+        {"from":"n3","out":"dies","to":"n5","in":"C"},
+        {"from":"n4","out":"dies","to":"n5","in":"D"},
+        {"from":"n5","out":"out","to":"n6","in":"in"},
+        {"from":"n6","out":"out","to":"n7","in":"in"},
+        {"from":"n8","out":"ends","to":"n9","in":"in"},
+        {"from":"n9","out":"out","to":"n10","in":"in"},
+        {"from":"n10","out":"out","to":"n11","in":"in"}
+      ]
+    },
+    {"id":"finale-won","name":"Finale won",
+      "steps": [
+        {"id":"n1","type":"core:npc","x":0,"y":0,"o":{"npc":"midwestern-stream-house:red_f150"}},
+        {"id":"n2","type":"core:do-win","x":260,"y":0}
+      ],
+      "wires": [
+        {"from":"n1","out":"dies","to":"n2","in":"in"}
+      ]
+    },
+    {"id":"house-open","name":"House open until the finale",
+      "steps": [
+        {"id":"n1","type":"core:start","x":0,"y":0,"o":{}},
+        {"id":"n2","type":"core:if","x":260,"y":80,"o":{"when":{"list":[{"test":"core:fired","arg":"finale","is":"="}]}}},
+        {"id":"n3","type":"core:do-hide","x":520,"y":80,"o":{"target":"finale-main"}},
+        {"id":"n4","type":"core:do-hide","x":780,"y":80,"o":{"target":"finale-front"}},
+        {"id":"n5","type":"core:do-hide","x":1040,"y":80,"o":{"target":"finale-garage"}},
+        {"id":"n6","type":"core:do-hide","x":1300,"y":80,"o":{"target":"finale-west"}},
+        {"id":"n7","type":"core:do-hide","x":1560,"y":80,"o":{"target":"finale-east"}},
+        {"id":"n8","type":"core:do-hide","x":1820,"y":80,"o":{"target":"finale-dining-porch"}},
+        {"id":"n9","type":"core:do-hide","x":2080,"y":80,"o":{"target":"finale-back-porch"}},
+        {"id":"n10","type":"core:do-hide","x":2340,"y":80,"o":{"target":"finale-outbuilding"}}
+      ],
+      "wires": [
+        {"from":"n1","out":"out","to":"n3","in":"in"},
+        {"from":"n1","out":"load","to":"n2","in":"in"},
+        {"from":"n2","out":"no","to":"n3","in":"in"},
+        {"from":"n3","out":"out","to":"n4","in":"in"},
+        {"from":"n4","out":"out","to":"n5","in":"in"},
+        {"from":"n5","out":"out","to":"n6","in":"in"},
+        {"from":"n6","out":"out","to":"n7","in":"in"},
+        {"from":"n7","out":"out","to":"n8","in":"in"},
+        {"from":"n8","out":"out","to":"n9","in":"in"},
+        {"from":"n9","out":"out","to":"n10","in":"in"}
+      ]
+    }
+  ],
+  "cutscenes": [
+    {"id":"heather-downstairs","name":"Heather comes downstairs","bars":true,"skip":false,"fade":0.35,
+      "clips": [
+        {"id":"door","kind":"shot","t":0,"d":2.7,"pos":[11.1,4.4,6.5],"to":[11.2,4.35,6.6],"at":"heather","up":1.1,"fov":58,"even":true},
+        {"id":"stairs","kind":"shot","t":2.7,"d":3.4,"pos":[16.35,1.15,4.6],"to":[16.5,1.15,4.6],"at":"heather","up":1,"fov":54,"even":true},
+        {"id":"door-sound","kind":"sound","t":0.05,"d":0.6,"sound":"midwestern-stream-house:world/door_open","at":"h0161"},
+        {"id":"leaves","kind":"move","t":0.2,"d":2.5,"who":"heather","path":[[12.6,3,10.6],[12.5,3,9],[12.9,3,8.2],[14,3,7.5]]},
+        {"id":"descends","kind":"move","t":2.7,"d":3.4,"who":"heather","path":[[21.1,1.5,5.3],[21.2,1.5,4.7],[20.9,1.5,4.5],[19,0,4.5],[18.6,0,4.6]]}
+      ]
+    },
+    {"id":"truck-wakes","name":"The truck wakes","bars":true,"skip":false,"fade":0.35,"far":60,"ambient":0.4,
+      "clips": [
+        {"id":"starts","kind":"shot","t":0,"d":2,"pos":[-1.5,0.55,1.6],"to":[-1.8,0.5,1.1],"at":"arrival-truck","up":0.9,"fov":50,"even":true},
+        {"id":"downhill","kind":"shot","t":2,"d":2.1,"pos":[-3.7,3,-10],"at":"arrival-truck","up":0.4,"along":[-7.5,2.9,1.6],"fov":60},
+        {"id":"arrives","kind":"shot","t":4.1,"d":1.9,"pos":[12.6,-1.5,36.6],"at":"arrival-truck","up":0.7,"fov":26,"fovTo":36,"even":true},
+        {"id":"house-shuts","kind":"do","t":0,"d":0,"act":{"do":"event","value":"finale"}},
+        {"id":"locks","kind":"sound","t":0.15,"d":0.4,"sound":"midwestern-stream-house:world/door_locked"},
+        {"id":"drives","kind":"move","t":1.4,"d":4.6,"who":"arrival-truck","ease":"start","path":[[-3.7,-0.12,-5],[-4,-0.1,3],[-5,-0.3,11],[-5.5,-1.3,17],[-5.2,-1.5,22]]}
+      ]
+    }
+  ],
   "entities": [
     {"id":"h0001","class":"wall","layer":"walls","a":[10.7,-3,10.4],"b":[10.7,-3,10.1],"h":2.95,"t":0.12,"texL":"midwestern-stream-house:wall_greige","texR":"midwestern-stream-house:wall_greige","texEnd":"midwestern-stream-house:wall_greige","collide":true},
     {"id":"h0002","class":"wall","layer":"walls","a":[22,-3,4],"b":[27.8,-3,4],"h":2.95,"t":0.12,"texL":"midwestern-stream-house:wall_greige","texR":"midwestern-stream-house:wall_grey","texEnd":"midwestern-stream-house:wall_greige","collide":true},
@@ -267,7 +370,7 @@
     {"id":"h0158","class":"opening","layer":"walls","host":"h0018","at":1.1,"sill":0,"w":1,"h":2.1,"frame":"midwestern-stream-house:trim_white","trimTex":"midwestern-stream-house:trim_white","cols":0,"rows":0,"pane":0,"breakable":true,"glass":"midwestern-stream-house:window_grid","trim":"none","trimW":0.1,"door":"single","tex":"midwestern-stream-house:door_panel","hinge":"start","swing":"left","openDeg":100,"startOpen":false,"locked":false,"autoClose":0,"kind":"empty"},
     {"id":"h0159","class":"opening","layer":"walls","host":"h0087","at":0.7,"sill":0,"w":1,"h":2.1,"frame":"midwestern-stream-house:trim_white","trimTex":"midwestern-stream-house:trim_white","cols":0,"rows":0,"pane":0,"breakable":true,"glass":"midwestern-stream-house:window_grid","trim":"none","trimW":0.12,"door":"single","tex":"midwestern-stream-house:door_panel","hinge":"start","swing":"left","openDeg":100,"startOpen":false,"locked":false,"autoClose":0,"kind":"door","openSound":"midwestern-stream-house:world/door_open","closeSound":"midwestern-stream-house:world/door_close","lockedSound":"midwestern-stream-house:world/door_locked","name":"Bedroom 3 door"},
     {"id":"h0160","class":"opening","layer":"walls","host":"h0083","at":4.2,"sill":0,"w":1,"h":2.1,"frame":"midwestern-stream-house:trim_white","trimTex":"midwestern-stream-house:trim_white","cols":0,"rows":0,"pane":0,"breakable":true,"glass":"midwestern-stream-house:window_grid","trim":"none","trimW":0.12,"door":"single","tex":"midwestern-stream-house:door_panel","hinge":"start","swing":"left","openDeg":100,"startOpen":false,"locked":false,"autoClose":0,"kind":"door","openSound":"midwestern-stream-house:world/door_open","closeSound":"midwestern-stream-house:world/door_close","lockedSound":"midwestern-stream-house:world/door_locked","name":"Bathroom door"},
-    {"id":"h0161","class":"opening","layer":"walls","host":"h0083","at":2.575,"sill":0,"w":1,"h":2.1,"frame":"midwestern-stream-house:trim_white","trimTex":"midwestern-stream-house:trim_white","cols":0,"rows":0,"pane":0,"breakable":true,"glass":"midwestern-stream-house:window_grid","trim":"none","trimW":0.12,"door":"single","tex":"midwestern-stream-house:door_panel","hinge":"end","swing":"left","openDeg":100,"startOpen":false,"locked":false,"autoClose":0,"kind":"door","openSound":"midwestern-stream-house:world/door_open","closeSound":"midwestern-stream-house:world/door_close","lockedSound":"midwestern-stream-house:world/door_locked","name":"Bedroom 4 door"},
+    {"id":"h0161","class":"opening","layer":"walls","host":"h0083","at":2.575,"sill":0,"w":1,"h":2.1,"frame":"midwestern-stream-house:trim_white","trimTex":"midwestern-stream-house:trim_white","cols":0,"rows":0,"pane":0,"breakable":true,"glass":"midwestern-stream-house:window_grid","trim":"none","trimW":0.12,"door":"single","tex":"midwestern-stream-house:door_panel","hinge":"end","swing":"left","openDeg":100,"startOpen":false,"locked":true,"autoClose":0,"kind":"door","lockedText":"It's locked.","openSound":"midwestern-stream-house:world/door_open","closeSound":"midwestern-stream-house:world/door_close","lockedSound":"midwestern-stream-house:world/door_locked","name":"Bedroom 4 door"},
     {"id":"h0162","class":"opening","layer":"walls","host":"h0078","at":3,"sill":0,"w":1,"h":2.1,"frame":"midwestern-stream-house:trim_white","trimTex":"midwestern-stream-house:trim_white","cols":0,"rows":0,"pane":0,"breakable":true,"glass":"midwestern-stream-house:window_grid","trim":"none","trimW":0.12,"door":"single","tex":"midwestern-stream-house:door_panel","hinge":"start","swing":"right","openDeg":100,"startOpen":false,"locked":true,"autoClose":0,"kind":"door","lockedText":"It's locked.","openSound":"midwestern-stream-house:world/door_open","closeSound":"midwestern-stream-house:world/door_close","lockedSound":"midwestern-stream-house:world/door_locked","name":"Storage closet door"},
     {"id":"h0163","class":"opening","layer":"walls","host":"h0086","at":1.1,"sill":0,"w":1,"h":2.1,"frame":"midwestern-stream-house:trim_white","trimTex":"midwestern-stream-house:trim_white","cols":0,"rows":0,"pane":0,"breakable":true,"glass":"midwestern-stream-house:window_grid","trim":"none","trimW":0.12,"door":"single","tex":"midwestern-stream-house:door_panel","hinge":"start","swing":"right","openDeg":175,"startOpen":false,"locked":false,"autoClose":0,"kind":"door","openSound":"midwestern-stream-house:world/door_open","closeSound":"midwestern-stream-house:world/door_close","lockedSound":"midwestern-stream-house:world/door_locked","name":"Bedroom 5 door"},
     {"id":"h0164","class":"opening","layer":"walls","host":"h0073","at":3.825,"sill":0,"w":4.8,"h":2.75,"frame":"midwestern-stream-house:trim_white","trimTex":"midwestern-stream-house:trim_white","cols":0,"rows":0,"pane":0,"breakable":true,"glass":"midwestern-stream-house:window_grid","trim":"none","trimW":0.12,"door":"garage","tex":"midwestern-stream-house:garage_door","hinge":"end","swing":"right","openDeg":100,"startOpen":false,"locked":false,"autoClose":0,"kind":"door","openSound":"midwestern-stream-house:world/garage_open","closeSound":"midwestern-stream-house:world/garage_close","lockedSound":"midwestern-stream-house:world/door_locked","name":"Garage 2 door"},
@@ -531,9 +634,9 @@
     {"id":"h0408","class":"railing","layer":"fences","a":[31,0,14],"b":[31,0,20],"h":1.2,"style":"panel","tex":"midwestern-stream-house:fence_iron","railTex":"midwestern-stream-house:trim_black","posts":2,"collide":true,"follow":true,"breaks":{"on":true,"hits":3,"by":"vehicles","each":3.5,"goes":"falls","hitSound":"midwestern-stream-house:world/fence_hit","sound":"midwestern-stream-house:world/fence_break"}},
     {"id":"h0409","class":"railing","layer":"fences","a":[31,0,21.2],"b":[31,0,36],"h":1.2,"style":"panel","tex":"midwestern-stream-house:fence_iron","railTex":"midwestern-stream-house:trim_black","posts":2,"collide":true,"follow":true,"breaks":{"on":true,"hits":3,"by":"vehicles","each":3.5,"goes":"falls","hitSound":"midwestern-stream-house:world/fence_hit","sound":"midwestern-stream-house:world/fence_break"}},
     {"id":"h0410","class":"railing","layer":"fences","a":[-1.2,0,18],"b":[-1.2,0,19.4],"h":1.2,"style":"panel","tex":"midwestern-stream-house:fence_iron","railTex":"midwestern-stream-house:trim_black","posts":2,"collide":true,"follow":true,"breaks":{"on":true,"hits":3,"by":"vehicles","each":3.5,"goes":"falls","hitSound":"midwestern-stream-house:world/fence_hit","sound":"midwestern-stream-house:world/fence_break"}},
-    {"id":"h0411","class":"opening","layer":"fences","name":"Side gate","host":"h0410","at":0.7,"sill":0,"w":1.4,"h":1.2,"kind":"door","door":"single","tex":"midwestern-stream-house:fence_iron","frame":"midwestern-stream-house:trim_black","trim":"none","trimTex":"midwestern-stream-house:trim_black","trimW":0.05,"cols":0,"rows":0,"pane":0,"breakable":false,"glass":"","hinge":"start","swing":"left","openDeg":100,"startOpen":false,"locked":false,"autoClose":0,"openSound":"midwestern-stream-house:world/door_open","closeSound":"midwestern-stream-house:world/door_close"},
+    {"id":"h0411","class":"opening","layer":"fences","name":"Side gate","host":"h0410","at":0.7,"sill":0,"w":1.4,"h":1.2,"kind":"door","door":"single","tex":"midwestern-stream-house:fence_iron","frame":"midwestern-stream-house:trim_black","trim":"none","trimTex":"midwestern-stream-house:trim_black","trimW":0.05,"cols":0,"rows":0,"pane":0,"breakable":false,"glass":"","hinge":"start","swing":"left","openDeg":100,"startOpen":false,"locked":false,"autoClose":0,"openSound":"midwestern-stream-house:world/door_open","closeSound":"midwestern-stream-house:world/door_close","breaks":{"on":true,"hits":3,"by":"vehicles","goes":"falls","hitSound":"midwestern-stream-house:world/fence_hit","sound":"midwestern-stream-house:world/fence_break"}},
     {"id":"h0412","class":"railing","layer":"fences","a":[31,0,20],"b":[31,0,21.2],"h":1.2,"style":"panel","tex":"midwestern-stream-house:fence_iron","railTex":"midwestern-stream-house:trim_black","posts":2,"collide":true,"follow":true,"breaks":{"on":true,"hits":3,"by":"vehicles","each":3.5,"goes":"falls","hitSound":"midwestern-stream-house:world/fence_hit","sound":"midwestern-stream-house:world/fence_break"}},
-    {"id":"h0413","class":"opening","layer":"fences","name":"Field gate","host":"h0412","at":0.6,"sill":0,"w":1.2,"h":1.2,"kind":"door","door":"single","tex":"midwestern-stream-house:fence_iron","frame":"midwestern-stream-house:trim_black","trim":"none","trimTex":"midwestern-stream-house:trim_black","trimW":0.05,"cols":0,"rows":0,"pane":0,"breakable":false,"glass":"","hinge":"start","swing":"left","openDeg":100,"startOpen":false,"locked":false,"autoClose":0,"openSound":"midwestern-stream-house:world/door_open","closeSound":"midwestern-stream-house:world/door_close"},
+    {"id":"h0413","class":"opening","layer":"fences","name":"Field gate","host":"h0412","at":0.6,"sill":0,"w":1.2,"h":1.2,"kind":"door","door":"single","tex":"midwestern-stream-house:fence_iron","frame":"midwestern-stream-house:trim_black","trim":"none","trimTex":"midwestern-stream-house:trim_black","trimW":0.05,"cols":0,"rows":0,"pane":0,"breakable":false,"glass":"","hinge":"start","swing":"left","openDeg":100,"startOpen":false,"locked":false,"autoClose":0,"openSound":"midwestern-stream-house:world/door_open","closeSound":"midwestern-stream-house:world/door_close","breaks":{"on":true,"hits":3,"by":"vehicles","goes":"falls","hitSound":"midwestern-stream-house:world/fence_hit","sound":"midwestern-stream-house:world/fence_break"}},
     {"id":"h0414","class":"railing","layer":"fences","a":[31,0,14],"b":[28,0,14],"h":1.2,"style":"panel","tex":"midwestern-stream-house:fence_iron","railTex":"midwestern-stream-house:trim_black","posts":2,"collide":true,"follow":true,"breaks":{"on":true,"hits":3,"by":"vehicles","each":3.5,"goes":"falls","hitSound":"midwestern-stream-house:world/fence_hit","sound":"midwestern-stream-house:world/fence_break"}},
     {"id":"h0415","class":"floor","layer":"pool","name":"Pool floor","points":[[16.5,23],[21.5,23],[21.5,32],[16.5,32]],"holes":[],"y":-4.5,"thick":0.2,"top":"midwestern-stream-house:pool_tile","bottom":"midwestern-stream-house:pool_tile","side":"midwestern-stream-house:pool_tile","collide":true,"cutsGround":true,"group":"pool"},
     {"id":"h0416","class":"block","layer":"pool","name":"Pool wall","pos":[19,-4.5,22.9],"yaw":0,"size":[5.4,1.45,0.2],"form":"box","tex":"midwestern-stream-house:pool_tile","faces":{},"scale":1,"fit":false,"collide":true,"glow":0,"sides":12,"cutsGround":false,"group":"pool"},
@@ -861,8 +964,8 @@
     {"id":"h0738","class":"prop","layer":"props","pos":[38.5,-3,37.35],"yaw":270,"prop":"midwestern-stream-house:step_ladder","params":{}},
     {"id":"h0739","class":"prop","layer":"props","pos":[35,-3,38.2],"yaw":0,"prop":"midwestern-stream-house:shop_light","params":{"w":3.4,"y":2.6}},
     {"id":"h0740","class":"prop","layer":"props","pos":[35,-3,41.7],"yaw":0,"prop":"midwestern-stream-house:shop_light","params":{"w":3.4,"y":2.6}},
-    {"id":"h0741","class":"block","layer":"props","pos":[38.9,-3.04,39.9],"yaw":90,"form":"box","size":[3.7,0.045,0.34],"tex":"midwestern-stream-house:concrete"},
-    {"id":"h0742","class":"block","layer":"props","pos":[31.1,-3.04,40],"yaw":90,"form":"box","size":[1.9,0.045,0.34],"tex":"midwestern-stream-house:concrete"},
+    {"id":"h0741","class":"block","layer":"props","pos":[38.9,-3.04,39.9],"yaw":90,"form":"box","size":[3.7,0.045,0.34],"tex":"midwestern-stream-house:concrete","collide":true},
+    {"id":"h0742","class":"block","layer":"props","pos":[31.1,-3.04,40],"yaw":90,"form":"box","size":[1.9,0.045,0.34],"tex":"midwestern-stream-house:concrete","collide":true},
     {"id":"h0743","class":"prop","layer":"props","pos":[18.2,-0.3,-2],"yaw":0,"prop":"midwestern-stream-house:stone_edging","params":{"pts":[[0,0,0],[0,0,-0.3],[0,0,-0.6],[0,0,-0.9],[0,0,-1.2],[0,0,-1.5],[0,0,-1.8],[0.19,0,-2.03],[0.35,0,-2.29],[0.46,0,-2.56],[0.53,0,-2.86],[0.55,0,-3.16],[0.51,0,-3.45],[0.43,0,-3.74],[0.29,0,-4.01],[0.12,0,-4.25],[-0.1,0,-4.46],[-0.35,0,-4.63],[-0.62,0,-4.75],[-0.92,0,-4.83],[-1.22,0,-4.85],[-1.51,0,-4.82],[-1.8,0,-4.74],[-2.08,0,-4.61],[-2.32,0,-4.44],[-2.54,0,-4.23],[-2.77,0,-4.11],[-3.06,0,-4.16],[-3.36,0,-4.21],[-3.66,0,-4.26],[-3.95,0,-4.31],[-4.25,0,-4.36],[-4.54,0,-4.41],[-4.84,0,-4.46],[-5.14,0,-4.51],[-5.43,0,-4.56],[-5.73,0,-4.61],[-6.03,0,-4.65],[-6.33,0,-4.68],[-6.63,0,-4.71],[-6.93,0,-4.74],[-7.23,0,-4.77],[-7.53,0,-4.79],[-7.83,0,-4.81],[-8.13,0,-4.83],[-8.43,0,-4.84],[-8.73,0,-4.86],[-9.03,0,-4.87],[-9.33,0,-4.89],[-9.63,0,-4.89],[-9.93,0,-4.9],[-10.23,0,-4.9],[-10.53,0,-4.9],[-10.83,0,-4.91],[-11.13,0,-4.91],[-11.43,0,-4.91],[-11.74,0,-4.91],[-12.04,0,-4.91],[-12.34,0,-4.91],[-12.64,0,-4.91],[-12.94,0,-4.9],[-13.24,0,-4.9],[-13.54,0,-4.9],[-13.84,0,-4.89],[-14.14,0,-4.88],[-14.44,0,-4.87],[-14.74,0,-4.86],[-15.04,0,-4.85],[-15.34,0,-4.84],[-15.65,0,-4.83],[-15.95,0,-4.81],[-16.25,0,-4.8],[-16.55,0,-4.78],[-16.85,0,-4.77],[-17.15,0,-4.75],[-17.45,0,-4.74],[-17.75,0,-4.73],[-18.05,0,-4.71],[-18.35,0.017,-4.7],[-18.65,0.062,-4.68],[-18.95,0.119,-4.66]]}},
     {"id":"h0744","class":"prop","layer":"props","pos":[-0.75,-0.148,-5.16],"yaw":0,"prop":"midwestern-stream-house:stone_edging","params":{"pts":[[0,0,0],[0.3,-0.046,-0.02],[0.61,-0.111,-0.03],[0.91,-0.144,-0.05],[1.22,-0.151,-0.06],[1.52,-0.152,-0.08],[1.83,-0.152,-0.09],[2.13,-0.152,-0.11],[2.43,-0.152,-0.12],[2.74,-0.152,-0.14],[3.04,-0.152,-0.15],[3.35,-0.152,-0.17],[3.65,-0.152,-0.18],[3.96,-0.152,-0.19],[4.26,-0.152,-0.2],[4.56,-0.152,-0.22],[4.87,-0.152,-0.23],[5.17,-0.152,-0.23],[5.48,-0.152,-0.24],[5.78,-0.152,-0.24],[6.09,-0.152,-0.24],[6.39,-0.152,-0.25],[6.7,-0.152,-0.25],[7,-0.152,-0.25],[7.31,-0.152,-0.25],[7.61,-0.152,-0.25],[7.91,-0.152,-0.25],[8.22,-0.152,-0.25],[8.52,-0.152,-0.24],[8.83,-0.152,-0.24],[9.13,-0.152,-0.23],[9.44,-0.152,-0.23],[9.74,-0.152,-0.22],[10.05,-0.152,-0.2],[10.35,-0.152,-0.19],[10.66,-0.152,-0.18],[10.96,-0.152,-0.16],[11.26,-0.152,-0.14],[11.57,-0.152,-0.11],[11.87,-0.152,-0.09],[12.17,-0.152,-0.06],[12.48,-0.152,-0.03],[12.78,-0.152,0],[13.08,-0.152,0.04],[13.38,-0.152,0.1],[13.68,-0.152,0.15],[13.98,-0.152,0.2],[14.28,-0.152,0.25],[14.58,-0.152,0.3],[14.88,-0.152,0.35],[15.18,-0.152,0.41],[15.48,-0.152,0.46],[15.78,-0.152,0.5],[16.08,-0.152,0.56],[16.19,-0.152,0.85],[16.35,-0.152,1.11],[16.55,-0.152,1.33],[16.55,-0.152,1.64],[16.55,-0.152,1.94],[16.55,-0.152,2.25],[16.55,-0.152,2.55],[16.55,-0.152,2.86],[16.55,-0.152,3.16]]}},
     {"id":"h0745","class":"prop","layer":"props","pos":[28.05,-1.308,2.78],"yaw":0,"prop":"midwestern-stream-house:stone_edging","params":{"pts":[[0,0,0],[0.19,-0.161,0.23],[0.41,-0.299,0.43],[0.67,-0.39,0.59],[0.95,-0.444,0.7],[1.24,-0.441,0.76],[1.54,-0.396,0.77],[1.84,-0.313,0.73],[2.13,-0.194,0.63],[2.39,-0.055,0.49],[2.63,0.1,0.31],[2.83,0.257,0.09],[3,0.405,-0.16],[3.11,0.545,-0.44],[3.18,0.672,-0.73],[3.21,0.781,-1.03],[3.22,0.87,-1.33],[3.23,0.937,-1.63],[3.24,0.981,-1.93],[3.25,1.004,-2.23],[3.25,1.008,-2.53],[3.26,1.008,-2.83],[3.23,1.008,-3.13],[3.21,1.008,-3.43],[3.17,1.008,-3.73],[3.09,1.008,-4.02],[3.02,1.008,-4.31],[2.92,1.008,-4.59],[2.79,1.008,-4.86],[2.66,1.008,-5.13],[2.5,1.008,-5.39],[2.32,1.008,-5.62],[2.13,1.008,-5.86],[1.91,1.008,-6.07],[1.67,1.008,-6.24],[1.41,1.008,-6.39],[1.14,1.008,-6.53],[0.86,1.008,-6.62],[0.56,1.008,-6.67],[0.26,1.008,-6.7],[-0.04,1.008,-6.71],[-0.34,1.008,-6.67],[-0.63,1.008,-6.59],[-0.91,1.008,-6.5],[-1.19,1.008,-6.39],[-1.45,1.008,-6.24],[-1.71,1.008,-6.09],[-1.98,1.008,-5.95],[-2.24,1.008,-5.81],[-2.52,1.008,-5.69],[-2.79,1.008,-5.57],[-3.08,1.008,-5.48],[-3.38,1.008,-5.48],[-3.68,1.008,-5.48],[-3.98,1.008,-5.48],[-4.28,1.008,-5.48],[-4.58,1.008,-5.48],[-4.88,1.008,-5.48],[-5.17,1.008,-5.53],[-5.45,1.008,-5.65],[-5.72,1.008,-5.77],[-5.99,1.008,-5.9],[-6.25,1.008,-6.05],[-6.51,1.008,-6.21],[-6.75,1.008,-6.39],[-6.99,1.008,-6.57],[-7.23,1.008,-6.75],[-7.47,1.008,-6.93],[-7.73,1.008,-7.08],[-8.02,1.008,-7.17],[-8.31,1.008,-7.22],[-8.61,1.008,-7.22],[-8.91,1.008,-7.17],[-9.19,1.008,-7.07],[-9.45,1.008,-6.92]]}},
@@ -2083,7 +2186,11 @@
     {"id":"h1960","class":"npc","layer":"npcs","pos":[21.4,0,11.7],"yaw":90,"npc":"midwestern-stream-house:bull","chance":100,"startOn":true},
     {"id":"h1961","class":"npc","layer":"npcs","pos":[8.9,0,0.1],"yaw":90,"npc":"midwestern-stream-house:bull","chance":100,"startOn":true},
     {"id":"h1962","class":"npc","layer":"npcs","pos":[17,-3,9.9],"yaw":90,"npc":"midwestern-stream-house:bull","chance":100,"startOn":true},
-    {"id":"h1963","class":"npc","layer":"npcs","pos":[26.4,0,8.8],"yaw":270,"npc":"midwestern-stream-house:heather","chance":100,"startOn":true,"talks":false},
+    {"id":"heather","class":"npc","layer":"npcs","name":"Heather","pos":[13.25,3,10.75],"yaw":270,"npc":"midwestern-stream-house:heather","chance":100,"startOn":false,"talks":false},
+    {"id":"heather-spot-1","class":"waypoint","layer":"npcs","name":"Heather: Entry hall","pos":[17.25,0,3.25],"yaw":90,"tags":["heather"],"time":6},
+    {"id":"heather-spot-2","class":"waypoint","layer":"npcs","name":"Heather: Living room","pos":[18.9,0,10.25],"yaw":270,"tags":["heather"],"time":6},
+    {"id":"heather-spot-3","class":"waypoint","layer":"npcs","name":"Heather: Kitchen","pos":[12.25,0,7.75],"yaw":90,"tags":["heather"],"time":6},
+    {"id":"heather-spot-4","class":"waypoint","layer":"npcs","name":"Heather: Dining room","pos":[11.25,0,11.25],"yaw":90,"tags":["heather"],"time":6},
     {"id":"h1964","class":"npc","layer":"npcs","pos":[6.9,-3,-1],"yaw":90,"npc":"midwestern-stream-house:bull","chance":100,"startOn":true,"talks":false},
     {"id":"h1965","class":"npc","layer":"npcs","pos":[6.4,3.2,2.4],"yaw":90,"npc":"midwestern-stream-house:bull","chance":100,"startOn":true},
     {"id":"h1966","class":"npc","layer":"npcs","pos":[13.5,3,8.4],"yaw":210,"npc":"midwestern-stream-house:cat","chance":100,"startOn":true},
@@ -2180,11 +2287,21 @@
     {"id":"arrival-truck","class":"npc","layer":"npcs","pos":[-3.7,-0.12,-5],"yaw":180,"npc":"midwestern-stream-house:red_f150","chance":100,"startOn":false},
     {"id":"arrival-ppp","class":"npc","layer":"npcs","pos":[-1.8,-0.12,-5.3],"yaw":180,"npc":"midwestern-stream-house:ppp","chance":100,"startOn":false},
     {"id":"arrival-andy","class":"npc","layer":"npcs","pos":[-5.6,-0.12,-5.3],"yaw":180,"npc":"midwestern-stream-house:andy","chance":100,"startOn":false},
-    {"id":"arrival","class":"trigger","layer":"zones","name":"Heather's death","pos":[-3.7,-0.1,-8.5],"yaw":0,"size":[1,1,1],"when":"killed","npc":"midwestern-stream-house:heather","once":true,"actions":[{"do":"sound","target":"midwestern-stream-house:world/heather_dead","delay":12},{"do":"spawn","target":"arrival-truck","delay":12},{"do":"spawn","target":"arrival-ppp","delay":12},{"do":"spawn","target":"arrival-andy","delay":12},{"do":"event","value":"arrival","delay":12}]},
+    {"id":"arrival","class":"trigger","layer":"zones","name":"Heather's death","pos":[-3.7,-0.1,-8.5],"yaw":0,"size":[1,1,1],"when":"killed","npc":"midwestern-stream-house:heather","once":true,"actions":[{"do":"sound","target":"midwestern-stream-house:world/heather_dead","delay":12},{"do":"spawn","target":"arrival-truck","delay":12},{"do":"sleep","target":"arrival-truck","delay":12},{"do":"spawn","target":"arrival-ppp","delay":12},{"do":"spawn","target":"arrival-andy","delay":12},{"do":"event","value":"arrival","delay":12},{"do":"checkpoint","delay":0.5}]},
+    {"id":"finale","class":"trigger","layer":"zones","name":"Finale: lock the house","pos":[-1.7,-0.1,-8.5],"yaw":0,"size":[1,1,1],"when":"event","event":"finale","once":true,"actions":[{"do":"teleport","target":"finale-player"},{"do":"lock"},{"do":"show","target":"finale-main"},{"do":"show","target":"finale-front"},{"do":"show","target":"finale-garage"},{"do":"show","target":"finale-west"},{"do":"show","target":"finale-east"},{"do":"show","target":"finale-dining-porch"},{"do":"show","target":"finale-back-porch"},{"do":"show","target":"finale-outbuilding"}]},
+    {"id":"finale-player","class":"waypoint","layer":"npcs","name":"Finale: player","pos":[13,-3,37],"yaw":313,"tags":[],"time":0},
+    {"id":"finale-main","class":"zone","layer":"zones","name":"Finale: House: main","pos":[15.5,-3,7.5],"yaw":0,"size":[24.6,8.7,12.6],"title":"","indoors":false,"cutsRoofs":false,"closed":true},
+    {"id":"finale-front","class":"zone","layer":"zones","name":"Finale: House: front","pos":[16.975,-3,0.75],"yaw":0,"size":[12.25,8.7,1.1],"title":"","indoors":false,"cutsRoofs":false,"closed":true},
+    {"id":"finale-garage","class":"zone","layer":"zones","name":"Finale: House: garage","pos":[6.95,-3,-0.7],"yaw":0,"size":[7.5,6,4],"title":"","indoors":false,"cutsRoofs":false,"closed":true},
+    {"id":"finale-west","class":"zone","layer":"zones","name":"Finale: House: laundry","pos":[3.15,-3,12.5],"yaw":0,"size":[5.9,6,4.6],"title":"","indoors":false,"cutsRoofs":false,"closed":true},
+    {"id":"finale-east","class":"zone","layer":"zones","name":"Finale: House: back bedroom","pos":[25,-3,15],"yaw":0,"size":[5.6,6,2.6],"title":"","indoors":false,"cutsRoofs":false,"closed":true},
+    {"id":"finale-dining-porch","class":"zone","layer":"zones","name":"Finale: Dining room porch","pos":[8.3,-0.05,15.8],"yaw":0,"size":[3.8,2.8,4.2],"title":"","indoors":false,"cutsRoofs":false,"closed":true},
+    {"id":"finale-back-porch","class":"zone","layer":"zones","name":"Finale: Back porch","pos":[24.9,-0.05,17.3],"yaw":0,"size":[4.6,2.8,2.2],"title":"","indoors":false,"cutsRoofs":false,"closed":true},
+    {"id":"finale-outbuilding","class":"zone","layer":"zones","name":"Finale: Outbuilding","pos":[35,-3,40],"yaw":0,"size":[7.6,3.1,7.6],"title":"","indoors":false,"cutsRoofs":false,"closed":true},
     {"id":"3hvrqz0brtw","class":"opening","host":"h0002","at":4,"sill":0,"w":0.9,"h":2.05,"kind":"door","glass":"core:glass","frame":"midwestern-stream-house:trim_white","cols":1,"rows":1,"pane":0,"trim":"both","trimTex":"core:white","trimW":0.08,"door":"single","tex":"midwestern-stream-house:door_slab_grey","hinge":"start","swing":"left","openDeg":95,"startOpen":false,"locked":true,"autoClose":0},
-    {"id":"3iopco05hbq","class":"sprite","pos":[3.4,0.4,11.3],"yaw":0,"sprite":"starter-weapons:flannel_shirt","scale":1,"solid":0,"glow":0,"use":{"take":"starter-weapons:flannel_shirt","how":"press","after":"vanish"}},
+    {"id":"3iopco05hbq","class":"sprite","pos":[3.4,0.4,11.3],"yaw":0,"sprite":"midwestern-stream-house:flannel_shirt","scale":1,"solid":0,"glow":0,"use":{"take":"midwestern-stream-house:flannel_shirt","how":"press","after":"vanish"}},
     {"id":"3iy88g001xd","class":"npc","layer":"npcs","pos":[4.9,-3,40.7],"yaw":90,"npc":"midwestern-stream-house:bull","chance":100,"startOn":true},
-    {"id":"3jl5f5010c3","class":"sprite","pos":[5.9,3,6.9],"yaw":0,"sprite":"starter-weapons:bat","scale":1,"solid":0,"glow":0,"use":{"take":"starter-weapons:baseball_bat","how":"press","after":"vanish"}},
+    {"id":"3jl5f5010c3","class":"sprite","pos":[5.9,3,6.9],"yaw":0,"sprite":"midwestern-stream-house:bat","scale":1,"solid":0,"glow":0,"use":{"take":"midwestern-stream-house:baseball_bat","how":"press","after":"vanish"}},
     {"id":"3ratq902nrx","class":"sprite","pos":[13.4,0.95,9.6],"yaw":0,"sprite":"midwestern-stream-house:burger","scale":0.33,"solid":0,"glow":0,"use":{"take":"midwestern-stream-house:burger","how":"press","after":"vanish","n":3}}
   ]
 }

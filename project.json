@@ -8,7 +8,11 @@
       "enabled": true
     },
     {
-      "id": "starter-weapons",
+      "id": "brutalist-naturalism",
+      "enabled": true
+    },
+    {
+      "id": "sallow-staithe",
       "enabled": true
     }
   ],
@@ -27,7 +31,8 @@
     },
     "audio": {
       "music": 0.2,
-      "reverb": 0.5
+      "reverb": 0.5,
+      "vehicleHit": "midwestern-stream-house:world/vehicle_crash"
     },
     "scripts": {
       "midwestern-stream-house:shattering_glass": {
@@ -45,9 +50,17 @@
       "midwestern-stream-house:heather": {
         "hp": 5,
         "brain": {
+          "weights": {
+            "spot": 1,
+            "wander": 0,
+            "rest": 0
+          },
+          "poiTags": [
+            "heather"
+          ],
           "homeRadius": 15,
           "hunt": {
-            "leash": 10,
+            "leash": 0,
             "loseTime": 7,
             "ranged": {
               "speed": 15,
@@ -73,7 +86,8 @@
         "hp": 7,
         "brain": {
           "wanderRadius": 5,
-          "breaks": true
+          "breaks": true,
+          "flattens": true
         },
         "talks": false
       },
@@ -92,7 +106,7 @@
       "midwestern-stream-house:andy": {
         "drops": [
           {
-            "item": "starter-weapons:pistol",
+            "item": "midwestern-stream-house:pistol",
             "spare": 6
           }
         ]
@@ -128,7 +142,7 @@
       }
     },
     "items": {
-      "starter-weapons:pistol": {
+      "midwestern-stream-house:pistol": {
         "held": {
           "projectile": "",
           "damage": 1,
@@ -150,6 +164,65 @@
       "npcs": [
         "brutalist-naturalism:water_dragon"
       ]
+    },
+    "ui": {
+      "screens": {
+        "won": {
+          "dim": 0,
+          "foe": "",
+          "wait": 2.5,
+          "view": "circle",
+          "look": [
+            13.5,
+            7.6,
+            2
+          ],
+          "far": 34,
+          "up": 0.5,
+          "dawn": 13,
+          "elements": [
+            {
+              "id": "heading",
+              "type": "core:text",
+              "at": "t",
+              "x": 0,
+              "y": 11,
+              "text": "Congratulations,",
+              "size": 22,
+              "font": "heading",
+              "col": "#ffffff",
+              "edge": "outline",
+              "after": 11,
+              "fade": 2.5
+            },
+            {
+              "id": "words",
+              "type": "core:text",
+              "at": "t",
+              "x": 0,
+              "y": 42,
+              "text": "you cleansed the McMansion of the evil presence.",
+              "col": "#ffffff",
+              "edge": "outline",
+              "gapY": 2,
+              "after": 11,
+              "fade": 2.5
+            },
+            {
+              "id": "hint",
+              "type": "core:text",
+              "at": "b",
+              "x": 0,
+              "y": -4,
+              "text": "Click to play again",
+              "col": "#ffffff",
+              "edge": "outline",
+              "after": 17,
+              "fade": 1.2
+            }
+          ]
+        }
+      }
     }
   }
 }
