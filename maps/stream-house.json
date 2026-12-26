@@ -2184,6 +2184,7 @@
     {"id":"3hvrqz0brtw","class":"opening","host":"h0002","at":4,"sill":0,"w":0.9,"h":2.05,"kind":"door","glass":"core:glass","frame":"midwestern-stream-house:trim_white","cols":1,"rows":1,"pane":0,"trim":"both","trimTex":"core:white","trimW":0.08,"door":"single","tex":"midwestern-stream-house:door_slab_grey","hinge":"start","swing":"left","openDeg":95,"startOpen":false,"locked":true,"autoClose":0},
     {"id":"3iopco05hbq","class":"sprite","pos":[3.4,0.4,11.3],"yaw":0,"sprite":"starter-weapons:flannel_shirt","scale":1,"solid":0,"glow":0,"use":{"take":"starter-weapons:flannel_shirt","how":"press","after":"vanish"}},
     {"id":"3iy88g001xd","class":"npc","layer":"npcs","pos":[4.9,-3,40.7],"yaw":90,"npc":"midwestern-stream-house:bull","chance":100,"startOn":true},
-    {"id":"3jl5f5010c3","class":"sprite","pos":[5.9,3,6.9],"yaw":0,"sprite":"starter-weapons:bat","scale":1,"solid":0,"glow":0,"use":{"take":"starter-weapons:baseball_bat","how":"press","after":"vanish"}}
+    {"id":"3jl5f5010c3","class":"sprite","pos":[5.9,3,6.9],"yaw":0,"sprite":"starter-weapons:bat","scale":1,"solid":0,"glow":0,"use":{"take":"starter-weapons:baseball_bat","how":"press","after":"vanish"}},
+    {"id":"3ratq902nrx","class":"sprite","pos":[13.4,0.95,9.6],"yaw":0,"sprite":"midwestern-stream-house:burger","scale":0.33,"solid":0,"glow":0,"use":{"take":"midwestern-stream-house:burger","how":"press","after":"vanish","n":3}}
   ]
 }

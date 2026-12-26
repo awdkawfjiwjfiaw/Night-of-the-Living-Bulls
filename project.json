@@ -8,10 +8,6 @@
       "enabled": true
     },
     {
-      "id": "brutalist-naturalism",
-      "enabled": true
-    },
-    {
       "id": "starter-weapons",
       "enabled": true
     }
@@ -142,6 +138,12 @@
       },
       "midwestern-stream-house:orange": {
         "size": 0.5
+      },
+      "midwestern-stream-house:burger": {
+        "held": {
+          "damage": 3,
+          "every": 1
+        }
       }
     },
     "removed": {
