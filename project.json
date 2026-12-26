@@ -19,7 +19,13 @@
   "settings": {
     "look": {
       "vertexLight": true,
-      "height": 220
+      "height": 320,
+      "exposure": 0,
+      "brightness": 0,
+      "contrast": 0.65,
+      "gamma": 1,
+      "saturation": 1,
+      "temperature": 0
     },
     "player": {
       "jumpSpeed": 7,
@@ -27,7 +33,8 @@
         {
           "item": "midwestern-stream-house:orange"
         }
-      ]
+      ],
+      "maxHealth": 3
     },
     "audio": {
       "music": 0.2,
@@ -35,7 +42,7 @@
       "vehicleHit": "midwestern-stream-house:world/vehicle_crash"
     },
     "scripts": {
-      "midwestern-stream-house:shattering_glass": {
+      "core:glass": {
         "on": true,
         "options": {
           "shards": 60,
@@ -77,13 +84,16 @@
           "hearing": 0.75,
           "hunt": {
             "detectRange": 10,
-            "fov": 210
+            "fov": 210,
+            "seekLast": 3
           }
         },
         "talks": false
       },
       "midwestern-stream-house:red_f150": {
         "hp": 7,
+        "engineVolume": 0.7,
+        "voiceVolume": 0.65,
         "brain": {
           "wanderRadius": 5,
           "breaks": true,
@@ -101,7 +111,26 @@
         "talks": false
       },
       "midwestern-stream-house:ppp": {
-        "talks": false
+        "talks": false,
+        "sex": "male",
+        "speed": [
+          1.2,
+          1.3
+        ],
+        "brain": {
+          "hunt": {
+            "ranged": {
+              "speed": 25
+            }
+          }
+        },
+        "deathMessage": "You were killed by PPP",
+        "drops": [
+          {
+            "item": "midwestern-stream-house:burger",
+            "n": 3
+          }
+        ]
       },
       "midwestern-stream-house:andy": {
         "drops": [
@@ -115,18 +144,11 @@
     "dialogue": {
       "topics": {
         "project:what-s-going-on-here": {
-          "label": "What's going on here?",
+          "label": "What are you doing here?",
           "lines": [
             {
               "id": "1",
-              "text": "Oh hey Jer. Heather said that you wouldn't be back for a couple more days.",
-              "then": [
-                {
-                  "do": "message",
-                  "value": "No hard feelings, huh champ?",
-                  "delay": 1.5
-                }
-              ],
+              "text": "Oh hey Jer. Heather said that you wouldn't be back for a couple more days.\n\nDon't worry, I'm not here to fuck your wife. Truth is, I heard there was a civil war coming between you and the bulls. Had to get a front row seat to the action.",
               "when": {
                 "list": [
                   {
@@ -136,6 +158,32 @@
                   }
                 ]
               }
+            }
+          ],
+          "priority": 1
+        },
+        "project:what-are-you-doing-here": {
+          "label": "Can I borrow your beanie?",
+          "lines": [
+            {
+              "id": "1",
+              "text": "What? No. I'll just give you my spare *pulls a beanie out of his swim trunks and hands it to you*",
+              "when": {
+                "list": [
+                  {
+                    "test": "core:npc",
+                    "is": "=",
+                    "value": "midwestern-stream-house:tim_pool"
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "do": "item",
+                  "target": "midwestern-stream-house:black_beanie"
+                }
+              ],
+              "once": "ever"
             }
           ]
         }
@@ -157,6 +205,11 @@
         "held": {
           "damage": 3,
           "every": 1
+        }
+      },
+      "midwestern-stream-house:shotgun": {
+        "held": {
+          "damage": 0.5
         }
       }
     },
