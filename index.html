@@ -1,19 +1,22 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Night of the Living Bulls</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=my1bcjqz">
-</head>
-<body>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stream House</title>
+<link rel="icon" href="data:," />
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 14px/1.4 system-ui, sans-serif; color: #e3e7ec; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  #ui { position: absolute; inset: 0; pointer-events: none; }
+  #loading { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; background: #0c0e11; text-align: center; }
+  #loading.cross { background: #000; transition: opacity .22s; }
+  #loading .track { width: 260px; height: 3px; background: #2a3038; margin: auto; } #bar { height: 100%; width: 0; background: #5b93ff; }
+  #go { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); padding: 9px 18px; border: 0; border-radius: 8px; background: rgba(20, 23, 28, .85); color: #fff; font: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+</style>
 <canvas id="view"></canvas>
-<div id="hud"></div>
-<div id="loading"><div class="track"><div id="bar"></div></div><div class="sub">loading</div></div>
-<div id="start" style="display:none"></div>
-<script src="art.js?v=my1bcjqz"></script>
-<script src="sounds.js?v=my1bcjqz"></script>
-<script src="game.js?v=my1bcjqz"></script>
-</body>
+<div id="ui"></div>
+<button id="go">Click to play</button>
+<div id="loading"><div id="what">Loading</div><div class="track"><div id="bar"></div></div></div>
+<script type="module" src="dist/game.js"></script>
 </html>

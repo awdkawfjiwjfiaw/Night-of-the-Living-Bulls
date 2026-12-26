@@ -1,0 +1,153 @@
+{
+  "format": "engine-project",
+  "title": "Stream House",
+  "startMap": "stream-house",
+  "packs": [
+    {
+      "id": "midwestern-stream-house",
+      "enabled": true
+    },
+    {
+      "id": "brutalist-naturalism",
+      "enabled": true
+    },
+    {
+      "id": "starter-weapons",
+      "enabled": true
+    }
+  ],
+  "settings": {
+    "look": {
+      "vertexLight": true,
+      "height": 220
+    },
+    "player": {
+      "jumpSpeed": 7,
+      "gear": [
+        {
+          "item": "midwestern-stream-house:orange"
+        }
+      ]
+    },
+    "audio": {
+      "music": 0.2,
+      "reverb": 0.5
+    },
+    "scripts": {
+      "midwestern-stream-house:shattering_glass": {
+        "on": true,
+        "options": {
+          "shards": 60,
+          "keep": 2000
+        }
+      },
+      "midwestern-stream-house:ui": {
+        "on": true
+      }
+    },
+    "npcs": {
+      "midwestern-stream-house:heather": {
+        "hp": 5,
+        "brain": {
+          "homeRadius": 15,
+          "hunt": {
+            "leash": 10,
+            "loseTime": 7,
+            "ranged": {
+              "speed": 15,
+              "cooldown": 2.1,
+              "shotGap": 0.15
+            }
+          }
+        },
+        "talks": false
+      },
+      "midwestern-stream-house:bull": {
+        "hp": 2,
+        "brain": {
+          "hearing": 0.75,
+          "hunt": {
+            "detectRange": 10,
+            "fov": 210
+          }
+        },
+        "talks": false
+      },
+      "midwestern-stream-house:red_f150": {
+        "hp": 7,
+        "brain": {
+          "wanderRadius": 5,
+          "breaks": true
+        },
+        "talks": false
+      },
+      "midwestern-stream-house:cat": {
+        "talks": false
+      },
+      "midwestern-stream-house:german_shepherd": {
+        "talks": false
+      },
+      "midwestern-stream-house:shepherd": {
+        "talks": false
+      },
+      "midwestern-stream-house:ppp": {
+        "talks": false
+      },
+      "midwestern-stream-house:andy": {
+        "drops": [
+          {
+            "item": "starter-weapons:pistol",
+            "spare": 6
+          }
+        ]
+      }
+    },
+    "dialogue": {
+      "topics": {
+        "project:what-s-going-on-here": {
+          "label": "What's going on here?",
+          "lines": [
+            {
+              "id": "1",
+              "text": "Oh hey Jer. Heather said that you wouldn't be back for a couple more days.",
+              "then": [
+                {
+                  "do": "message",
+                  "value": "No hard feelings, huh champ?",
+                  "delay": 1.5
+                }
+              ],
+              "when": {
+                "list": [
+                  {
+                    "test": "core:npc",
+                    "is": "=",
+                    "value": "midwestern-stream-house:tim_pool"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "items": {
+      "starter-weapons:pistol": {
+        "held": {
+          "projectile": "",
+          "damage": 1,
+          "clip": 6,
+          "reload": 1.5
+        }
+      },
+      "midwestern-stream-house:orange": {
+        "size": 0.5
+      }
+    },
+    "removed": {
+      "npcs": [
+        "brutalist-naturalism:water_dragon"
+      ]
+    }
+  }
+}
