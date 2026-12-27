@@ -6,26 +6,23 @@
     {
       "id": "midwestern-stream-house",
       "enabled": true
-    },
-    {
-      "id": "brutalist-naturalism",
-      "enabled": true
-    },
-    {
-      "id": "sallow-staithe",
-      "enabled": true
     }
   ],
   "settings": {
     "look": {
       "vertexLight": true,
-      "height": 320,
+      "height": 230,
       "exposure": 0,
       "brightness": 0,
       "contrast": 0.65,
       "gamma": 1,
       "saturation": 1,
       "temperature": 0
+    },
+    "loading": {
+      "door": "midwestern-stream-house:door_front",
+      "edge": "midwestern-stream-house:espresso_edge",
+      "frame": "midwestern-stream-house:espresso_frame"
     },
     "player": {
       "jumpSpeed": 7,
@@ -39,16 +36,14 @@
     "audio": {
       "music": 0.2,
       "reverb": 0.5,
-      "vehicleHit": "midwestern-stream-house:world/vehicle_crash"
+      "vehicleHit": "midwestern-stream-house:world/vehicle_crash",
+      "volume": 0.5
+    },
+    "glass": {
+      "shards": 60,
+      "keep": 2000
     },
     "scripts": {
-      "core:glass": {
-        "on": true,
-        "options": {
-          "shards": 60,
-          "keep": 2000
-        }
-      },
       "midwestern-stream-house:ui": {
         "on": true
       }
@@ -85,7 +80,8 @@
           "hunt": {
             "detectRange": 10,
             "fov": 210,
-            "seekLast": 3
+            "seekLast": 3,
+            "attackRange": 1.6
           }
         },
         "talks": false
@@ -148,7 +144,7 @@
           "lines": [
             {
               "id": "1",
-              "text": "Oh hey Jer. Heather said that you wouldn't be back for a couple more days.\n\nDon't worry, I'm not here to fuck your wife. Truth is, I heard there was a civil war coming between you and the bulls. Had to get a front row seat to the action.",
+              "text": "Heather invited us all over. She said that you wouldn't be back for a couple more days.\n\nDon't worry, I'm not here to her. Truth is, I heard there was a civil war coming between you and the bulls. Had to get a front row seat to the action.",
               "when": {
                 "list": [
                   {
@@ -167,7 +163,7 @@
           "lines": [
             {
               "id": "1",
-              "text": "What? No. I'll just give you my spare *pulls a beanie out of his swim trunks and hands it to you*",
+              "text": "You can have my spare. *pulls a beanie out of his swim trunks*",
               "when": {
                 "list": [
                   {
@@ -196,26 +192,37 @@
           "damage": 1,
           "clip": 6,
           "reload": 1.5
-        }
+        },
+        "about": "Fresh from the cokehead arsenal."
       },
       "midwestern-stream-house:orange": {
-        "size": 0.5
+        "size": 0.5,
+        "about": "What ARE the oranges for?"
       },
       "midwestern-stream-house:burger": {
         "held": {
           "damage": 3,
           "every": 1
-        }
+        },
+        "about": "Your slop, sire."
       },
       "midwestern-stream-house:shotgun": {
         "held": {
           "damage": 0.5
-        }
+        },
+        "about": "Shoot. Gun."
+      },
+      "midwestern-stream-house:baseball_bat": {
+        "about": "Baseball is gay, but a bat's a bat."
       }
     },
     "removed": {
       "npcs": [
         "brutalist-naturalism:water_dragon"
+      ],
+      "items": [
+        "midwestern-stream-house:crowbar",
+        "midwestern-stream-house:throwing_knife"
       ]
     },
     "ui": {
@@ -227,7 +234,7 @@
           "view": "circle",
           "look": [
             13.5,
-            7.6,
+            4.8,
             2
           ],
           "far": 34,
@@ -235,47 +242,44 @@
           "dawn": 13,
           "elements": [
             {
-              "id": "heading",
-              "type": "core:text",
-              "at": "t",
-              "x": 0,
-              "y": 11,
-              "text": "Congratulations,",
-              "size": 22,
-              "font": "heading",
-              "col": "#ffffff",
-              "edge": "outline",
-              "after": 11,
-              "fade": 2.5
-            },
-            {
-              "id": "words",
-              "type": "core:text",
-              "at": "t",
-              "x": 0,
-              "y": 42,
-              "text": "you cleansed the McMansion of the evil presence.",
-              "col": "#ffffff",
-              "edge": "outline",
-              "gapY": 2,
-              "after": 11,
-              "fade": 2.5
-            },
-            {
               "id": "hint",
+              "name": "Play again",
               "type": "core:text",
               "at": "b",
               "x": 0,
-              "y": -4,
+              "y": -7,
               "text": "Click to play again",
-              "col": "#ffffff",
-              "edge": "outline",
+              "size": 16,
+              "font": "heading",
+              "col": "quiet",
+              "edge": "none",
               "after": 17,
               "fade": 1.2
+            },
+            {
+              "id": "words",
+              "name": "Ending text",
+              "type": "core:caption",
+              "at": "b",
+              "x": 0,
+              "y": 0,
+              "text": "The McMansion has been cleansed of the evil presence.",
+              "size": 16,
+              "font": "heading",
+              "col": "words",
+              "edge": "none",
+              "gapY": 1,
+              "top": 18,
+              "pad": 9,
+              "foot": 21,
+              "after": 10
             }
           ]
         }
       }
+    },
+    "saves": {
+      "on": false
     }
   }
 }
