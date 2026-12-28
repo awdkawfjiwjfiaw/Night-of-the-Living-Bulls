@@ -140,14 +140,16 @@
         {"id":"n3","type":"core:do-open","x":520,"y":0,"o":{"target":"h0161"}},
         {"id":"n4","type":"core:wait","x":780,"y":0,"o":{"time":1}},
         {"id":"n5","type":"core:do-spawn","x":1040,"y":0,"o":{"target":"heather"}},
-        {"id":"n6","type":"core:do-cutscene","x":1300,"y":0,"o":{"target":"heather-downstairs"}}
+        {"id":"n6","type":"core:do-cutscene","x":1300,"y":0,"o":{"target":"heather-downstairs"}},
+        {"id":"6kcdfw001rm","type":"core:do-checkpoint","x":1540,"y":20}
       ],
       "wires": [
         {"from":"n1","out":"dies","to":"n2","in":"in"},
         {"from":"n2","out":"out","to":"n3","in":"in"},
         {"from":"n3","out":"out","to":"n4","in":"in"},
         {"from":"n4","out":"out","to":"n5","in":"in"},
-        {"from":"n5","out":"out","to":"n6","in":"in"}
+        {"from":"n5","out":"out","to":"n6","in":"in"},
+        {"from":"n6","out":"out","to":"6kcdfw001rm","in":"in"}
       ]
     },
     {"id":"finale-starts","name":"Finale starts",
